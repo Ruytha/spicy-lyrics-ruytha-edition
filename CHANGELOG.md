@@ -6,6 +6,19 @@ works the same as upstream [Spicy Lyrics](https://github.com/Spikerko/spicy-lyri
 Installed copies update on their own the next time Spotify starts, and the first start
 after an update shows what's new.
 
+## 2026-11-28
+
+### Changed
+
+- **The background reacts more to the music.** It gets brighter and more colourful
+  through loud parts and dims through quiet ones, and its flow speeds up and slows down
+  further between them, reacting to a drop in about half a second. The beat pulse hits
+  harder on the first beat of each bar and also kicks on sharp hits between the beats.
+  The AMLL background now follows the song too: its colour and flow speed rise and fall
+  with the energy, and its flow surges on each beat. Pulse Strength has a new **Intense**
+  level. To bring back the steadier reaction, turn
+  off **Energy-Reactive Background** under Settings → Experiments.
+
 ## 2026-11-26
 
 ### Added

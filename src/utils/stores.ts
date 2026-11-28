@@ -189,7 +189,7 @@ export const $amllBgFlowSpeed = persistAtom<number>("amllBgFlowSpeed", 1);
 export const $amllBgStaticMode = persistAtom<boolean>("amllBgStaticMode", false);
 // The lyrics page background swells on each beat (from Spotify's audio analysis).
 export const $backgroundBeatPulse = persistAtom<boolean>("backgroundBeatPulse", true);
-export type BeatPulseStrength = "subtle" | "normal" | "strong";
+export type BeatPulseStrength = "subtle" | "normal" | "strong" | "intense";
 export const $beatPulseStrength = persistAtom<BeatPulseStrength>("beatPulseStrength", "normal");
 // Blur radius (px) for the two image styles, "artist" and "cover".
 export const $backgroundBlur = persistAtom<number>("backgroundBlur", 0);

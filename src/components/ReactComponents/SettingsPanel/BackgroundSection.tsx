@@ -144,7 +144,7 @@ const groups: GroupDef[] = [
         id: "beatPulseStrength",
         label: "Pulse Strength",
         description: "How far the background swells and brightens on each beat.",
-        keywords: "beat pulse strength intensity amount subtle strong",
+        keywords: "beat pulse strength intensity amount subtle strong intense",
         useDisabled: () => {
           const on = useStore($backgroundBeatPulse);
           const style = useStore($backgroundStyle);
@@ -154,8 +154,8 @@ const groups: GroupDef[] = [
           <Select
             label={label}
             value={useStore($beatPulseStrength)}
-            options={["subtle", "normal", "strong"]}
-            labels={["Subtle", "Normal", "Strong"]}
+            options={["subtle", "normal", "strong", "intense"]}
+            labels={["Subtle", "Normal", "Strong", "Intense"]}
             onChange={(v) => $beatPulseStrength.set(v as BeatPulseStrength)}
             disabled={disabled}
           />

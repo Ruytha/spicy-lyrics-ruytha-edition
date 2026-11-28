@@ -31,6 +31,7 @@ import {
   SetAMLLPlaybackPaused,
 } from "./AMLLBackground.ts";
 import { MotionClock, TrackMotion } from "./BackgroundMotion.ts";
+import { accentedPulseAt, beatPulseAt } from "./BeatPulse.ts";
 
 const dynamicBgLogger = new Logger("Dynamic Background");
 
@@ -185,6 +186,7 @@ onAnimationFrame((timestamp) => {
       playing: SpotifyPlayer.IsPlaying,
       reducedMotion: reducedMotion.matches,
       track: motionTrack && motionTrack.uri === uri ? motionTrack.model : null,
+      strong: isExperimentEnabled("energyReactiveBackground"),
     });
     lastMotionFrame = timestamp;
   }
@@ -660,7 +662,7 @@ async function applyAmllBackground(host: HTMLElement, key: string, track: TrackS
   if (!canvas || instance?.getElement() !== canvas) {
     // Play state and speed normally arrive by event; a new instance starts from the current ones.
     SetAMLLPlaybackPaused(!SpotifyPlayer.IsPlaying);
-    SetAMLLAnimationSpeed(currentSpeed);
+    SetAMLLAnimationSpeed(amllSpeed());
     const created = CreateAMLLBackground();
     if (!created) return applyKawarpBackground(host, key, track);
     DisposeAMLLBackground(key);
@@ -901,6 +903,10 @@ Global.Event.listen("page:open", () => applyBackgroundBlur($backgroundBlur.get()
 
 /** Last speed handed to the instances; new ones start at it. Kawarp eases between values itself. */
 let currentSpeed = KawarpOptionsStatic.animationSpeed ?? PAUSED_SPEED;
+/** The AMLL speed the energy follower last set, or -1 while it isn't driving the mesh. */
+let lastAmllEnergySpeed = -1;
+/** The speed the AMLL mesh should have now: the energy follower's while it drives it. */
+const amllSpeed = () => (lastAmllEnergySpeed >= 0 ? lastAmllEnergySpeed : currentSpeed);
 
 /** The speed each instance was last handed, so an unchanged one isn't sent again on every tick. */
 const appliedSpeeds = new WeakMap<Kawarp, number>();
@@ -918,7 +924,7 @@ function setAnimationSpeed(speed: number) {
   KawarpMap.forEach((kawarp, key) => {
     if (!suspendedKawarpKeys.has(key)) applyAnimationSpeed(kawarp);
   });
-  SetAMLLAnimationSpeed(currentSpeed);
+  SetAMLLAnimationSpeed(amllSpeed());
 }
 
 /** Successful analysis, or `null` once we know the track has no analysis (stops progress-handler spam). */
@@ -991,11 +997,11 @@ Global.Event.listen("playback:progress", async () => {
   // Prevent stale async results from old tracks applying after rapid song switches.
   if (SpotifyPlayer.GetUri() !== songUri || latestPlaybackTrackUri !== songUri) return;
 
-  // The music-driven clock reads the analysis itself, every frame.
-  if (isExperimentEnabled("musicReactiveBackground")) {
+  // The music-driven clock and the energy follower read the analysis themselves, every frame.
+  if (isExperimentEnabled("musicReactiveBackground") || isExperimentEnabled("energyReactiveBackground")) {
     setMotionTrack(songUri, audioAnalysisData);
-    return;
   }
+  if (isExperimentEnabled("musicReactiveBackground")) return;
   if (!audioAnalysisData) {
     setAnimationSpeed(1);
     return;
@@ -1048,62 +1054,50 @@ onAnimationFrame((timestamp) => {
 // ─── Beat pulse ──────────────────────────────────────────────────────────────
 //
 // The lyrics page background swells and brightens on each beat of the audio analysis,
-// then eases back. Only `--sl_beat` (0..1) is set on the layer; spicy-dynamic-bg.css
-// folds it into each look's own scale and brightness. The AMLL mesh also gets the beat
-// as its low-frequency volume.
+// then eases back (BeatPulse.ts has the shape). Only `--sl_beat` is set on the layer;
+// spicy-dynamic-bg.css folds it into each look's own scale and brightness. The AMLL mesh
+// also gets the beat as its low-frequency volume.
+//
+// With `energyReactiveBackground`, `--sl_energy` (0..1, the music-driven clock's
+// smoothed loudness) goes on the same layers, and the CSS brightens and saturates the
+// background with it.
 
-/** Seconds to reach the peak, then the exponential decay rate (per second) back down. */
-const BEAT_PULSE_ATTACK = 0.04;
-const BEAT_PULSE_DECAY = 7;
 /** Multiplier on the pulse for each Pulse Strength setting. */
-const BEAT_PULSE_STRENGTHS: Record<BeatPulseStrength, number> = { subtle: 0.5, normal: 1, strong: 1.6 };
+const BEAT_PULSE_STRENGTHS: Record<BeatPulseStrength, number> = { subtle: 0.5, normal: 1, strong: 1.6, intense: 2.2 };
+/** Highest `--sl_beat`, so an accented beat at Intense stays a swell and not a jump. */
+const MAX_BEAT_PULSE = 2.4;
+/** Energy shown while nothing drives it (paused, no analysis): the clock's neutral level. */
+const RESTING_ENERGY = 0.35;
+/**
+ * AMLL mesh flow speed for the song's energy, at its quietest and loudest (1 is its usual
+ * playing speed). Kawarp gets the same from the music-driven clock's flow rate.
+ */
+const AMLL_SPEED_QUIET = 0.5;
+const AMLL_SPEED_LOUD = 2.8;
+/** How much faster the AMLL mesh flows at the peak of a full beat pulse, on top of the energy. */
+const AMLL_BEAT_SURGE = 0.9;
+
+/**
+ * The song's smoothed energy for `--sl_energy` and the AMLL mesh, whatever the background:
+ * a clock of its own, so it runs while the AMLL mesh or a still look is showing, not only
+ * while Kawarp renders. Its time and scale go unused.
+ */
+const energyClock = new MotionClock();
+let lastEnergyFrame: number | null = null;
 const PAGE_BG_LAYERS = ":scope .ContentBox > .spicy-dynamic-bg";
 
 let pulseAnalysis: { uri: string; data: AudioAnalysisData } | null = null;
 let pulseRequestedUri: string | null = null;
 let lastPulse = 0;
+let lastEnergy = -1;
 
 /** How hard the background is pulsing right now (0 when it isn't), for effects that follow the beat. */
 export const GetBeatPulse = () => lastPulse;
 
-/** Index of the last element starting at or before `time`, or -1. */
-function lastStartedAt(elements: { start: number }[], time: number): number {
-  let lo = 0;
-  let hi = elements.length - 1;
-  let found = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (elements[mid].start <= time) {
-      found = mid;
-      lo = mid + 1;
-    } else {
-      hi = mid - 1;
-    }
-  }
-  return found;
-}
-
-/** 0..1: how hard the background is pulsing at `time` (seconds into the track). */
-function beatPulseAt(data: AudioAnalysisData, time: number): number {
-  const beat = data.beats[lastStartedAt(data.beats, time)];
-  if (!beat) return 0;
-  const since = time - beat.start;
-  if (since > beat.duration * 1.5) return 0;
-  const envelope =
-    since < BEAT_PULSE_ATTACK
-      ? since / BEAT_PULSE_ATTACK
-      : Math.exp(-(since - BEAT_PULSE_ATTACK) * BEAT_PULSE_DECAY);
-  // Quiet sections pulse softly; -30 dB and below is the floor, -5 dB and up is full.
-  const section = data.sections[lastStartedAt(data.sections, time)];
-  const loudness = section?.loudness ?? data.track.loudness;
-  const level = Math.min(1, Math.max(0.35, (loudness + 30) / 25));
-  return envelope * Math.sqrt(Math.max(0, beat.confidence)) * level;
-}
-
 const COVER = ":scope .ContentBox .NowBar .Header .MediaBox .MediaImageContainer";
 let lastCoverPulse = 0;
 
-onAnimationFrame(() => {
+onAnimationFrame((timestamp) => {
   const page = document.getElementById("SpicyLyricsPage");
   const backgroundOn = $backgroundBeatPulse.get();
   const coverOn = $coverBeatPulse.get();
@@ -1117,9 +1111,12 @@ onAnimationFrame(() => {
       });
     }
     if (pulseAnalysis && pulseAnalysis.uri === uri) {
-      beat =
-        beatPulseAt(pulseAnalysis.data, SpotifyPlayer.GetPosition() / 1000) *
-        (BEAT_PULSE_STRENGTHS[$beatPulseStrength.get()] ?? 1);
+      const pulseAt = isExperimentEnabled("energyReactiveBackground") ? accentedPulseAt : beatPulseAt;
+      beat = Math.min(
+        MAX_BEAT_PULSE,
+        pulseAt(pulseAnalysis.data, SpotifyPlayer.GetPosition() / 1000) *
+          (BEAT_PULSE_STRENGTHS[$beatPulseStrength.get()] ?? 1)
+      );
     }
   }
   const pulse = backgroundOn ? beat : 0;
@@ -1136,6 +1133,48 @@ onAnimationFrame(() => {
     else cover?.style.removeProperty("--sl_cover-beat");
   }
 
+  let energy = -1;
+  if (page && isExperimentEnabled("energyReactiveBackground")) {
+    const uri = SpotifyPlayer.GetUri();
+    energyClock.step({
+      dt: lastEnergyFrame === null ? 0 : (timestamp - lastEnergyFrame) / 1000,
+      position: SpotifyPlayer.GetPosition() / 1000,
+      playing: SpotifyPlayer.IsPlaying,
+      reducedMotion: reducedMotion.matches,
+      track: motionTrack && motionTrack.uri === uri ? motionTrack.model : null,
+      strong: true,
+    });
+    lastEnergyFrame = timestamp;
+    const held = energyClock.play * energyClock.follow;
+    energy = RESTING_ENERGY + (energyClock.energy - RESTING_ENERGY) * held;
+
+    // The AMLL mesh flows with the energy and surges on each beat (the pulse is already 0
+    // while paused), easing back to its paused drift with playback.
+    if (AMLLBackgroundMap.size > 0) {
+      const energySpeed = AMLL_SPEED_QUIET + (AMLL_SPEED_LOUD - AMLL_SPEED_QUIET) * energyClock.energy;
+      const playingSpeed = (1 + (energySpeed - 1) * energyClock.follow) * (1 + AMLL_BEAT_SURGE * Math.min(pulse, 1));
+      const speed = PAUSED_SPEED + (playingSpeed - PAUSED_SPEED) * energyClock.play;
+      if (Math.abs(speed - lastAmllEnergySpeed) >= 0.02) {
+        lastAmllEnergySpeed = speed;
+        SetAMLLAnimationSpeed(speed);
+      }
+    }
+  } else {
+    lastEnergyFrame = null;
+    // Handing the mesh back: the usual speed, once.
+    if (lastAmllEnergySpeed !== -1) {
+      lastAmllEnergySpeed = -1;
+      SetAMLLAnimationSpeed(currentSpeed);
+    }
+  }
+  if (Math.abs(energy - lastEnergy) >= 0.004 || (energy === -1) !== (lastEnergy === -1)) {
+    lastEnergy = energy;
+    for (const layer of page?.querySelectorAll<HTMLElement>(PAGE_BG_LAYERS) ?? []) {
+      if (energy >= 0) layer.style.setProperty("--sl_energy", energy.toFixed(3));
+      else layer.style.removeProperty("--sl_energy");
+    }
+  }
+
   if (!changed(pulse, lastPulse)) return;
   lastPulse = pulse;
   if (page) {
@@ -1144,5 +1183,6 @@ onAnimationFrame(() => {
       else layer.style.removeProperty("--sl_beat");
     }
   }
-  AMLLBackgroundMap.get(PAGE_BACKGROUND_KEY)?.setLowFreqVolume(pulse);
+  // Capped where Strong used to top out, the most the mesh was ever handed.
+  AMLLBackgroundMap.get(PAGE_BACKGROUND_KEY)?.setLowFreqVolume(Math.min(pulse, 1.6));
 });

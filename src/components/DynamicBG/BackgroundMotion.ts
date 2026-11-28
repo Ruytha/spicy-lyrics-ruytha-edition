@@ -53,6 +53,26 @@ const MIN_ENERGY_RANGE_DB = 6;
 /** Zoom added at full energy. */
 const SCALE_PER_ENERGY = 0.025;
 
+/**
+ * The wider response of the `energyReactiveBackground` experiment: quiet parts flow
+ * slower and loud ones faster, energy rises in about half a second so a drop lands on
+ * time, and the swell is bigger.
+ */
+const STRONG = {
+  rateQuiet: 0.45,
+  rateLoud: 3.4,
+  attack: 0.5,
+  release: 2.2,
+  scalePerEnergy: 0.045,
+} as const;
+const STANDARD = {
+  rateQuiet: RATE_QUIET,
+  rateLoud: RATE_LOUD,
+  attack: ENERGY_ATTACK,
+  release: ENERGY_RELEASE,
+  scalePerEnergy: SCALE_PER_ENERGY,
+} as const;
+
 /** Easing between playing and paused (time constant, seconds). */
 const PLAY_EASE = 0.6;
 /**
@@ -184,6 +204,8 @@ export interface MotionInput {
   reducedMotion: boolean;
   /** The playing track's model, or null when there's no analysis to follow. */
   track: TrackMotion | null;
+  /** The wider response (STRONG above). */
+  strong?: boolean;
 }
 
 const ease = (dt: number, tau: number) => 1 - Math.exp(-dt / tau);
@@ -207,7 +229,8 @@ export class MotionClock {
     if (Number.isFinite(time)) this.time = time;
   }
 
-  step({ dt: rawDt, position, playing, reducedMotion, track }: MotionInput) {
+  step({ dt: rawDt, position, playing, reducedMotion, track, strong = false }: MotionInput) {
+    const tune = strong ? STRONG : STANDARD;
     const dt = Math.min(Math.max(rawDt, 0), MAX_FRAME_STEP);
     // Reduced motion holds the background at the paused drift, as Kawarp's own clock did.
     this.play += ((playing && !reducedMotion ? 1 : 0) - this.play) * ease(dt, PLAY_EASE);
@@ -215,16 +238,16 @@ export class MotionClock {
 
     const target = track ? track.energyAt(position + ENERGY_LEAD) : NEUTRAL_ENERGY;
     if (dt > 0) {
-      const tau = target > this.energy ? ENERGY_ATTACK : ENERGY_RELEASE;
+      const tau = target > this.energy ? tune.attack : tune.release;
       this.energy += (target - this.energy) * ease(dt, tau);
     }
 
-    const musicRate = RATE_QUIET + (RATE_LOUD - RATE_QUIET) * this.energy;
+    const musicRate = tune.rateQuiet + (tune.rateLoud - tune.rateQuiet) * this.energy;
     const playingRate = (RATE_UNANALYZED + (musicRate - RATE_UNANALYZED) * this.follow) * MOTION_INTENSITY;
     this.rate = PAUSED_RATE + (playingRate - PAUSED_RATE) * this.play;
     this.time += dt * this.rate;
 
-    this.scale = 1 + SCALE_PER_ENERGY * this.energy * MOTION_INTENSITY * this.play * this.follow;
+    this.scale = 1 + tune.scalePerEnergy * this.energy * MOTION_INTENSITY * this.play * this.follow;
     return this;
   }
 }

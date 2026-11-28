@@ -35,6 +35,8 @@ export interface AudioAnalysisData {
     track: TrackData;
     sections: Section[];
     beats: Beat[];
+    /** Bars, when the analysis has them: a beat starting with one is the first of its bar. */
+    bars?: TimeInterval[];
     segments: Segment[];
 }
 

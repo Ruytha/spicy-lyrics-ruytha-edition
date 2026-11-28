@@ -15,7 +15,24 @@
   /* --sl_bg-tune is the Brightness, Saturation and Contrast render settings, set on the
      lyrics page by PageOptions.ts. Every page look appends it to its own filter. */
   scale: var(--sl_beat-scale);
-  filter: saturate(2.5) brightness(calc(0.65 * var(--sl_beat-glow))) var(--sl_bg-tune, brightness(1));
+  filter: saturate(calc(2.5 * var(--sl_energy-sat, 1))) brightness(calc(0.65 * var(--sl_beat-glow)))
+    var(--sl_bg-tune, brightness(1));
+}
+
+/* Energy-Reactive Background: --sl_energy (0..1, the song's smoothed loudness) is set on
+   the lyrics page layer by dynamicBackground.ts while the music drives the background.
+   Loud parts saturate it and brighten it a little, quiet ones mute and dim it; 0.35,
+   where it rests while paused, is about the look without the experiment. Brightness
+   moves less than colour: a bright cover lifted further would wash out the lyrics. */
+#SpicyLyricsPage.Exp_EnergyBackground .spicy-dynamic-bg {
+  --sl_beat-glow: calc((0.88 + var(--sl_energy, 0.35) * 0.32) * (1 + var(--sl_beat, 0) * 0.4));
+  --sl_energy-sat: calc(0.75 + var(--sl_energy, 0.35) * 0.7);
+}
+
+/* The AMLL mesh has none of Kawarp's own saturation boost, so on a muted cover it barely
+   changes colour. It gets a wider swing, and a lift on each beat as well. */
+#SpicyLyricsPage.Exp_EnergyBackground .spicy-dynamic-bg.AMLLBackground {
+  --sl_energy-sat: calc((0.95 + var(--sl_energy, 0.35) * 0.9) * (1 + var(--sl_beat, 0) * 0.2));
 }
 
 body:has(.starrynight-bg-container) #main .spicy-dynamic-bg:not(.StaticBackground),
@@ -45,7 +62,8 @@ aside .spicy-dynamic-bg {
 
 /* The AMLL mesh is already saturated; it only needs darkening for lyrics contrast. */
 .spicy-dynamic-bg.AMLLBackground {
-  filter: brightness(calc(0.7 * var(--sl_beat-glow))) var(--sl_bg-tune, brightness(1));
+  filter: saturate(var(--sl_energy-sat, 1)) brightness(calc(0.7 * var(--sl_beat-glow)))
+    var(--sl_bg-tune, brightness(1));
 }
 
 /* Starry Night: the ruytha.dev sky (tokens in RuythaTheme.css). The near stars twinkle

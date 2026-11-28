@@ -208,6 +208,15 @@ export const EXPERIMENTS = [
     pageClass: "Exp_DockMenu",
   },
   {
+    id: "energyReactiveBackground",
+    category: "background",
+    label: "Energy-Reactive Background",
+    description:
+      "The background reacts more to the music. It gets brighter and more colourful through loud parts and dims through quiet ones, its flow speeds up and slows down further between them, and the beat pulse hits harder on the first beat of each bar and on sharp hits between the beats. Disable to bring back the steadier reaction.",
+    default: true,
+    pageClass: "Exp_EnergyBackground",
+  },
+  {
     id: "beatDrivenMotion",
     category: "background",
     label: "Beat-Driven Background Motion",
