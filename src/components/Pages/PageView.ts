@@ -44,6 +44,7 @@ import {
   $singleLineMode,
   $lyricsFont,
   $coverOnlyMode,
+  $editMode,
   $syllableMerge,
   $syllablePace,
   $ttmlMakerMode,
@@ -81,6 +82,7 @@ import { OpenLyricsDBPanel } from "../../utils/openLyricsDBPanel.tsx";
 import { IsTemporaryLyricsShowing, PickTemporaryTTML } from "../../utils/Lyrics/manager/temporaryTTML.ts";
 import { openSettingsPanel } from "../../utils/settings.ts";
 import { ToggleCoverOnly } from "../../utils/Ruytha/PageOptions.ts";
+import { ToggleEditMode } from "../Utils/EditMode.ts";
 import { DockIcons } from "../Styling/DockIcons.ts";
 import { RemoveCurrentLyrics_AllCaches } from "../../utils/LyricsCacheTools.ts";
 import Logger from "../../utils/Logger.ts";
@@ -119,6 +121,7 @@ export const Tooltips: {
   LoadTTML: TippyInstance | null;
   ClearCurrentCache: TippyInstance | null;
   CoverOnlyToggle: TippyInstance | null;
+  EditModeToggle: TippyInstance | null;
   Settings: TippyInstance | null;
 } = {
   Close: null,
@@ -133,6 +136,7 @@ export const Tooltips: {
   LoadTTML: null,
   ClearCurrentCache: null,
   CoverOnlyToggle: null,
+  EditModeToggle: null,
   Settings: null,
 };
 
@@ -826,6 +830,7 @@ function AppendViewControls(ReAppend: boolean = false) {
     !inFullscreen && !IsPIP ? button("NowBarToggle", DockIcons.NowBar, "NowBar", NowBarObj.Open) : "",
     NowBarObj.Open && !IsPIP ? button("NowBarSideToggle", DockIcons.NowBarSideSwap, "Swap NowBar Side") : "",
     !IsPIP ? button("CoverOnlyToggle", DockIcons.CoverOnly, "Cover Only", $coverOnlyMode.get()) : "",
+    !IsPIP ? button("EditModeToggle", DockIcons.EditMode, "Edit Mode", $editMode.get()) : "",
   ].join("");
   const lyricsGroup = [
     button("RomanizationToggle", DockIcons.Romanization, "Romanization", isRomanized),
@@ -1133,6 +1138,19 @@ function AppendViewControls(ReAppend: boolean = false) {
       }
     }
 
+    const editModeButton = elem.querySelector("#EditModeToggle");
+    if (editModeButton && !isPip) {
+      try {
+        Tooltips.EditModeToggle = createTooltip(editModeButton, {
+          ...Spicetify.TippyProps,
+          content: $editMode.get() ? "Stop Edit Mode" : "Edit Mode",
+        });
+        editModeButton.addEventListener("click", () => ToggleEditMode());
+      } catch (err) {
+        controlsLogger.warn("Failed to setup Edit Mode button", err);
+      }
+    }
+
     const settingsButton = elem.querySelector("#SettingsToggle");
     if (settingsButton && !isPip) {
       try {
@@ -1312,6 +1330,11 @@ $viewControlsPosition.listen((v) => {
 });
 
 // The button's state and tooltip change with it.
+$editMode.listen(() => {
+  if (!PageContainer) return;
+  setTimeout(() => AppendViewControls(true), 0);
+});
+
 $coverOnlyMode.listen(() => {
   if (!PageContainer) return;
   setTimeout(() => AppendViewControls(true), 0);

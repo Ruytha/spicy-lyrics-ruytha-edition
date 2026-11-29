@@ -234,6 +234,8 @@ export const $preferAnimatedCover = persistAtom<boolean>("preferAnimatedCover", 
 export const $coverBeatPulse = persistAtom<boolean>("coverBeatPulse", false);
 export const $coverBlend = persistAtom<boolean>("coverBlend", false);
 export const $coverOnlyMode = persistAtom<boolean>("coverOnlyMode", false);
+// Edit Mode (EditMode.ts): the page punches, shakes and flashes in time with the song.
+export const $editMode = persistAtom<boolean>("editMode", false);
 // A song with no lyrics shows the cover the way Cover Only does, instead of the notice.
 export const $autoCoverOnly = persistAtom<boolean>("autoCoverOnly", true);
 // A song with no lyrics gets a visualizer (Visualizer.ts): "off", "bars", "terrain", "sphere" or "tunnel".

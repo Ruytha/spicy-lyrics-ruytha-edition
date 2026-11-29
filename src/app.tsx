@@ -27,6 +27,7 @@ import "./components/DynamicBG/RuythaSpotlight.ts";
 import "./components/DynamicBG/TameImpala.ts";
 import "./components/DynamicBG/AnimatedCover.ts";
 import "./components/Utils/Visualizer.ts";
+import "./components/Utils/EditMode.ts";
 import "./utils/Ruytha/PageOptions.ts";
 import "./utils/Ruytha/MarqueeGate.ts";
 import "./utils/Review/ReviewMode.ts";
