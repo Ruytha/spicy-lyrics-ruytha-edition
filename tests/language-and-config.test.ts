@@ -54,14 +54,15 @@ describe("remote config sanitizer", () => {
 
   test("groups for other clients and local-only keys are notes, not issues", () => {
     const payload = full();
-    payload.clientChecks = { silentWaitMs: 7000 };
+    // A group this build has no use for (another client's), whatever it holds.
+    payload.someOtherClient = { silentWaitMs: 7000 };
     delete payload.token.sourceTimeoutMs;
     const issues: string[] = [];
     const notes: string[] = [];
     const config = sanitizeRemoteConfig(payload, issues, notes);
     expect(issues).toEqual([]);
     expect(notes).toHaveLength(2);
-    expect(notes.some((n) => n.startsWith("clientChecks:"))).toBe(true);
+    expect(notes.some((n) => n.startsWith("someOtherClient:"))).toBe(true);
     expect(notes.some((n) => n.startsWith("token.sourceTimeoutMs:"))).toBe(true);
     expect(config.token.sourceTimeoutMs).toBe(defaults.token.sourceTimeoutMs);
   });

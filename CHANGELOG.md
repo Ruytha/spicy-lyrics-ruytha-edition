@@ -6,6 +6,34 @@ works the same as upstream [Spicy Lyrics](https://github.com/Spikerko/spicy-lyri
 Installed copies update on their own the next time Spotify starts, and the first start
 after an update shows what's new.
 
+## 2026-11-29
+
+Brought up to Spicy Lyrics 6.6.0.
+
+### Added
+
+- **Terms of Service and Privacy Policy.** The first time it starts, Spicy Lyrics asks
+  you to approve its terms and confirm you've read its privacy policy, which cover the
+  Spicy Lyrics service this fork uses for lyrics. Both can be read again under
+  Settings → About → Legal.
+- **Load Stats.** A small line under the credits says how fast the lyrics loaded and which
+  server answered; click it for the details. It can be turned off under
+  Settings → Experiments.
+- **Winter.** A seasonal Settings tab with snow and frost on the lyrics page. It stays
+  hidden until the Spicy Lyrics service switches it on.
+
+### Changed
+
+- Lyrics requests can run a quick check of the client first, when the Spicy Lyrics
+  server asks for one.
+
+### Fixed
+
+- **Lyrics losing sync** when Spotify stops reporting the playback position for a moment.
+- **The cover stuttering** as it slides to the middle for a song without lyrics.
+- **Keyboard navigation in notices**, which skipped parts of the dialog and could land on
+  disabled buttons.
+
 ## 2026-11-28
 
 ### Changed

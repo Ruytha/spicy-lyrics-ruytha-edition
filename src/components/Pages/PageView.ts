@@ -76,6 +76,7 @@ import { SyncViewSwitch } from "../Utils/QueueView.ts";
 import { IsPIP, _IsPIP_after, ClosePopupLyrics } from "../Utils/PopupLyrics.ts";
 import { NPVCardOwnsPage, DeRenderNPVCard } from "../Utils/NPVLyrics.ts";
 import { CleanUpIsByCommunity } from "../../utils/Lyrics/Applyer/Credits/ApplyIsByCommunity.tsx";
+import { CleanUpLoadStats } from "../../utils/Lyrics/Applyer/Credits/LoadStats.ts";
 import { OpenLyricsDBPanel } from "../../utils/openLyricsDBPanel.tsx";
 import { IsTemporaryLyricsShowing, PickTemporaryTTML } from "../../utils/Lyrics/manager/temporaryTTML.ts";
 import { openSettingsPanel } from "../../utils/settings.ts";
@@ -507,6 +508,7 @@ async function DestroyPage() {
   $lyricsContainerExists.set(false);
   DestroyAllLyricsContainers();
   CleanUpIsByCommunity();
+  CleanUpLoadStats();
 
   const legacyPage = document.querySelector<HTMLElement>(
     ":is(.Root__main-view, :where(#main-view)) .main-view-container .os-host"
@@ -535,6 +537,7 @@ Global.Event.listen("lyrics:not-apply", () => {
   CleanupScrollEvents();
   LyricsApplied = false;
   CleanUpIsByCommunity();
+  CleanUpLoadStats();
 });
 
 Global.Event.listen("lyrics:apply", ({ Type }: { Type: string }) => {
@@ -1282,8 +1285,8 @@ onExperimentChange((experiment) => {
   // The controls are built as a dock or as a menu, so build them again.
   if (experiment.id === "dockMenu") AppendViewControls(true);
   if (experiment.id === "groupedViewControls") AppendViewControls(true);
-  // Romaji is made when the lyrics are fetched, so rebuild them.
-  if (experiment.id === "romajiAsWritten") {
+  // Romaji is made when the lyrics are fetched, and Load Stats with the credits, so rebuild them.
+  if (experiment.id === "romajiAsWritten" || experiment.id === "loadStats") {
     rebuildLyrics();
   }
 });

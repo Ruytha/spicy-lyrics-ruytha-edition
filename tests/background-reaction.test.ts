@@ -59,7 +59,7 @@ describe("MotionClock strong response", () => {
     const track = new TrackMotion(data);
     for (let pass = 0; pass < 4; pass++) {
       for (let t = from; t < to; t += 1 / 60) {
-        clock.step({ dt: 1 / 60, position: t, playing: true, reducedMotion: false, track, strong });
+        clock.step({ dt: 1 / 60, position: t, playing: true, reducedMotion: false, calm: false, track, strong });
       }
     }
     return clock;
@@ -79,7 +79,7 @@ describe("MotionClock strong response", () => {
     const clock = new MotionClock();
     const track = new TrackMotion(data);
     for (let i = 0; i < 600; i++) {
-      clock.step({ dt: 1 / 60, position: 5, playing: true, reducedMotion: true, track, strong: true });
+      clock.step({ dt: 1 / 60, position: 5, playing: true, reducedMotion: true, calm: false, track, strong: true });
     }
     expect(clock.rate).toBeCloseTo(0.1, 2);
     expect(clock.scale).toBeCloseTo(1, 3);

@@ -5,7 +5,7 @@ A fork of [Spicy Lyrics](https://github.com/Spikerko/spicy-lyrics) by Spikerko t
 > [!NOTE]
 > This is an unofficial fork. It isn't affiliated with or supported by the Spicy Lyrics team, so please don't report problems with this fork in the Spicy Lyrics Discord. Use this repository's [issues](https://github.com/Ruytha/spicy-lyrics-ruytha-edition/issues) instead.
 
-See the [changelog](./CHANGELOG.md) for what's new. Based on Spicy Lyrics **6.4.70**, which supports Spotify **1.3.6**.
+See the [changelog](./CHANGELOG.md) for what's new. Based on Spicy Lyrics **6.6.0**, which supports Spotify **1.3.6**.
 
 ## What this fork adds
 
@@ -29,6 +29,10 @@ Notes:
 - Simple Lyrics Mode and Minimal Lyrics Mode only affect Spicy's renderer.
 - The AMLL background follows Spicy's **Limit Frame Rate** setting (Appearance → Performance), drops to 15 FPS while paused, and stops while Spotify is minimized.
 - The Now Playing sidebar background always uses Dynamic (Kawarp), as in upstream.
+
+## Terms and privacy
+
+The first time it loads, Spicy Lyrics asks you to agree to its [Terms of Service](docs/terms.md) and to confirm you've read its [Privacy Policy](docs/privacy.md). They cover the Spicy Lyrics service this fork uses for lyrics.
 
 ## Installation
 
@@ -113,3 +117,5 @@ The AMLL code is in:
 ## License
 
 [AGPL-3.0](./LICENSE), the same as upstream Spicy Lyrics and AMLL. The hosted services, databases and websites behind Spicy Lyrics are separate and aren't covered by this license.
+
+Spicy Lyrics isn't affiliated with, associated with, endorsed by or sponsored by Spotify AB. Spotify is a trademark of Spotify AB.

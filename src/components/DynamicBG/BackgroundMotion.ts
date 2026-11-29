@@ -80,6 +80,12 @@ const PLAY_EASE = 0.6;
  * song change and its analysis, a track without one (time constant, seconds).
  */
 const FOLLOW_EASE = 0.8;
+/**
+ * Easing into and out of a calm (time constant, seconds): the drift the background slows
+ * to while something is about to block the main thread, so the stall barely shows. Short,
+ * so the flow is already slow when the stall lands.
+ */
+const CALM_EASE = 0.2;
 
 /** Longest frame step integrated at once, so a stalled or hidden window doesn't jump the field (seconds). */
 const MAX_FRAME_STEP = 0.1;
@@ -202,6 +208,8 @@ export interface MotionInput {
   position: number;
   playing: boolean;
   reducedMotion: boolean;
+  /** Hold the paused drift for a moment, whatever the music does. */
+  calm: boolean;
   /** The playing track's model, or null when there's no analysis to follow. */
   track: TrackMotion | null;
   /** The wider response (STRONG above). */
@@ -223,18 +231,22 @@ export class MotionClock {
   play = 0;
   /** 1 while an analysis drives the motion, 0 without one; eased. */
   follow = 0;
+  /** 1 while calmed, 0 otherwise; eased. */
+  calm = 0;
 
   /** Continue from `time`, e.g. Kawarp's own clock when this one takes over. */
   seed(time: number) {
     if (Number.isFinite(time)) this.time = time;
   }
 
-  step({ dt: rawDt, position, playing, reducedMotion, track, strong = false }: MotionInput) {
+  step({ dt: rawDt, position, playing, reducedMotion, calm, track, strong = false }: MotionInput) {
     const tune = strong ? STRONG : STANDARD;
     const dt = Math.min(Math.max(rawDt, 0), MAX_FRAME_STEP);
     // Reduced motion holds the background at the paused drift, as Kawarp's own clock did.
     this.play += ((playing && !reducedMotion ? 1 : 0) - this.play) * ease(dt, PLAY_EASE);
     this.follow += ((track ? 1 : 0) - this.follow) * ease(dt, FOLLOW_EASE);
+    this.calm += ((calm ? 1 : 0) - this.calm) * ease(dt, CALM_EASE);
+    const moving = this.play * (1 - this.calm);
 
     const target = track ? track.energyAt(position + ENERGY_LEAD) : NEUTRAL_ENERGY;
     if (dt > 0) {
@@ -244,10 +256,10 @@ export class MotionClock {
 
     const musicRate = tune.rateQuiet + (tune.rateLoud - tune.rateQuiet) * this.energy;
     const playingRate = (RATE_UNANALYZED + (musicRate - RATE_UNANALYZED) * this.follow) * MOTION_INTENSITY;
-    this.rate = PAUSED_RATE + (playingRate - PAUSED_RATE) * this.play;
+    this.rate = PAUSED_RATE + (playingRate - PAUSED_RATE) * moving;
     this.time += dt * this.rate;
 
-    this.scale = 1 + tune.scalePerEnergy * this.energy * MOTION_INTENSITY * this.play * this.follow;
+    this.scale = 1 + tune.scalePerEnergy * this.energy * MOTION_INTENSITY * moving * this.follow;
     return this;
   }
 }
