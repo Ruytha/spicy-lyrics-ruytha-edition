@@ -6,6 +6,27 @@ works the same as upstream [Spicy Lyrics](https://github.com/Spikerko/spicy-lyri
 Installed copies update on their own the next time Spotify starts, and the first start
 after an update shows what's new.
 
+## 2026-11-29: Edit Mode
+
+### Added
+
+- **Edit Mode.** A new button in the lyrics page controls turns the page into a
+  typography edit that follows the song. Esc or the button turns it off, and with reduced
+  motion on, nothing moves or flashes.
+- **Words as they're sung.** Each word comes in on its own timing, stacking into the line
+  or filling the screen one word at a time: boxed, tilted, spelled out, shouted, echoed or
+  glowing. The colours change with each part of the song.
+- **On the beat.** The frame punches in on the beat, shakes on the first beat of each bar
+  and flips its colours on a drop.
+- **In 3D.** Each line has its own camera angle, which swings on the bars, words fly or
+  flip in, and some lines are extruded.
+- **Shapes and icons.** Big shapes sit behind the words, and a picture word (heart, moon,
+  fire...) gets an icon from the Iconify library. Only that word is sent to look it up.
+- **Gaps.** When nobody's singing, one of seven scenes made from the song's title and
+  cover fills the screen (scrolling bands, a spinning record, giant letters, columns, an
+  orbit, a 3D cube or a tunnel), with dots counting down to the next line.
+- **Player bar.** Previous, play/pause, next and seek show when you move the mouse.
+
 ## 2026-11-29
 
 Brought up to Spicy Lyrics 6.6.0.
