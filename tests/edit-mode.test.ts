@@ -22,7 +22,7 @@ function play(director: EditDirector, from: number, to: number): [number, EditFr
   return frames;
 }
 
-const peakAfter = (frames: [number, EditFrame][], at: number, key: keyof EditFrame) =>
+const peakAfter = (frames: [number, EditFrame][], at: number, key: Exclude<keyof EditFrame, "event">) =>
   Math.max(...frames.filter(([t]) => t >= at && t < at + 0.1).map(([, f]) => Math.abs(f[key])));
 
 describe("EditDirector", () => {
