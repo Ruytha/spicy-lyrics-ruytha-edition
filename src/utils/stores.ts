@@ -236,6 +236,15 @@ export const $coverBlend = persistAtom<boolean>("coverBlend", false);
 export const $coverOnlyMode = persistAtom<boolean>("coverOnlyMode", false);
 // Edit Mode (EditMode.ts): the page punches, shakes and flashes in time with the song.
 export const $editMode = persistAtom<boolean>("editMode", false);
+// Edit Mode's options: how hard it moves, whether a drop flips the screen, whether the
+// type turns in 3D, and whether a picture word's icon is looked up.
+export type EditIntensity = "chill" | "normal" | "wild";
+export const $editIntensity = persistAtom<EditIntensity>("editIntensity", "normal");
+export const $editFlashes = persistAtom<boolean>("editFlashes", true);
+export const $edit3D = persistAtom<boolean>("edit3D", true);
+export const $editIcons = persistAtom<boolean>("editIcons", true);
+// Edit Mode's stage covers the whole lyrics page, so its background needn't draw (not saved).
+export const $pageBackgroundCovered = atom<boolean>(false);
 // A song with no lyrics shows the cover the way Cover Only does, instead of the notice.
 export const $autoCoverOnly = persistAtom<boolean>("autoCoverOnly", true);
 // A song with no lyrics gets a visualizer (Visualizer.ts): "off", "bars", "terrain", "sphere" or "tunnel".

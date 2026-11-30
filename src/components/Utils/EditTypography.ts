@@ -40,12 +40,20 @@ export interface EditWord {
   /** Seconds into the track. */
   start: number;
   end: number;
+  /** The word romanized, when it differs from the word itself. */
+  romaji?: string;
 }
 
 export interface EditLine {
   start: number;
   end: number;
   words: EditWord[];
+  /** Background vocals (ad-libs, harmonies): words of their own, on their own timing. */
+  adlibs?: EditWord[];
+  /** The line translated, when the lyrics carry one. */
+  translation?: string;
+  /** The whole line romanized, for line-synced lyrics (whose words aren't romanized one by one). */
+  romaji?: string;
 }
 
 export interface PlannedWord extends EditWord {
@@ -68,30 +76,45 @@ const ROW_CHARS = 11;
 /** A line's last word held this long or more echoes (seconds). */
 const ECHO_HOLD = 0.8;
 
-type Syllable = { Text?: string; IsPartOfWord?: boolean; StartTime?: number; EndTime?: number };
+type Syllable = {
+  Text?: string;
+  TransliteratedText?: string;
+  IsPartOfWord?: boolean;
+  StartTime?: number;
+  EndTime?: number;
+};
 
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 
 function wordsFromSyllables(syllables: Syllable[]): EditWord[] {
   const words: EditWord[] = [];
-  let current: EditWord | null = null;
+  let current: (EditWord & { roman: string }) | null = null;
+  const finish = () => {
+    if (!current) return;
+    const { roman, ...word } = current;
+    if (roman.trim() && roman.trim() !== word.text) word.romaji = roman.trim();
+    words.push(word);
+    current = null;
+  };
   for (const s of syllables) {
     const text = (s.Text ?? "").trim();
     if (!finite(s.StartTime) || !finite(s.EndTime)) continue;
+    const roman = typeof s.TransliteratedText === "string" ? s.TransliteratedText.trim() : text;
     if (current && text) {
       current.text += text;
+      current.roman += roman;
       current.end = s.EndTime;
     } else if (text) {
-      current = { text, start: s.StartTime, end: s.EndTime };
+      current = { text, roman, start: s.StartTime, end: s.EndTime };
     }
-    if (current && !s.IsPartOfWord) {
-      words.push(current);
-      current = null;
-    }
+    if (current && !s.IsPartOfWord) finish();
   }
-  if (current) words.push(current);
+  finish();
   return words;
 }
+
+const text = (value: unknown): string | undefined =>
+  typeof value === "string" && value.trim() ? value.trim() : undefined;
 
 /** Splits text into words; scripts written without spaces split by the browser's word rules. */
 export function SplitWords(text: string): string[] {
@@ -133,15 +156,30 @@ export function EditLinesFrom(lyrics: any): EditLine[] | null {
       if (!lead || !Array.isArray(lead.Syllables)) continue;
       const words = wordsFromSyllables(lead.Syllables);
       if (!words.length) continue;
+      const adlibs = Array.isArray(item.Background)
+        ? item.Background.flatMap((group: any) => (Array.isArray(group?.Syllables) ? wordsFromSyllables(group.Syllables) : []))
+        : [];
       lines.push({
         start: finite(lead.StartTime) ? lead.StartTime : words[0].start,
         end: finite(lead.EndTime) ? lead.EndTime : words[words.length - 1].end,
         words,
+        adlibs: adlibs.sort((a: EditWord, b: EditWord) => a.start - b.start),
+        translation: text(lead.TranslatedText),
       });
     } else if (lyrics.Type === "Line") {
       if (typeof item?.Text !== "string" || !finite(item.StartTime) || !finite(item.EndTime)) continue;
       const words = wordsFromLine(item.Text, item.StartTime, item.EndTime);
-      if (words.length) lines.push({ start: item.StartTime, end: item.EndTime, words });
+      const romaji = text(item.TransliteratedText);
+      if (words.length) {
+        lines.push({
+          start: item.StartTime,
+          end: item.EndTime,
+          words,
+          adlibs: [],
+          translation: text(item.TranslatedText),
+          romaji: romaji && romaji !== item.Text.trim() ? romaji : undefined,
+        });
+      }
     }
   }
   return lines.length ? lines.sort((a, b) => a.start - b.start) : null;

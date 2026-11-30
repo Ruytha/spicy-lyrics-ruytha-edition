@@ -111,3 +111,84 @@ export function CoverUrl(): string | null {
   if (raw.startsWith("spotify:image:")) return `https://i.scdn.co/image/${raw.slice("spotify:image:".length)}`;
   return raw.startsWith("https://") ? raw : null;
 }
+
+// ─── Cover colours ───────────────────────────────────────────────────────────
+
+/** A colour set the stage can take: background, text, accent, and a boxed word's block and text. */
+export interface CoverPalette {
+  bg: string;
+  fg: string;
+  accent: string;
+  box: string;
+  boxText: string;
+}
+
+type RGB = [number, number, number];
+const css = ([r, g, b]: RGB) => `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const luminance = ([r, g, b]: RGB) => {
+  const lin = (c: number) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+const BLACK: RGB = [17, 17, 17];
+const WHITE: RGB = [247, 247, 247];
+
+/**
+ * Two colour sets from a cover's pixels (RGBA): its most vivid colour as the accent on a
+ * deep shade of itself, and the same colour as the background, with black or white text,
+ * whichever reads better on it. Null when the cover has no colour to speak of.
+ */
+export function PalettesFromPixels(pixels: ArrayLike<number>): [CoverPalette, CoverPalette] | null {
+  const scored: { rgb: RGB; score: number }[] = [];
+  for (let i = 0; i + 3 < pixels.length; i += 4) {
+    if (pixels[i + 3] < 128) continue;
+    const rgb: RGB = [pixels[i], pixels[i + 1], pixels[i + 2]];
+    const max = Math.max(...rgb);
+    const min = Math.min(...rgb);
+    const value = max / 255;
+    const saturation = max ? (max - min) / max : 0;
+    scored.push({ rgb, score: saturation * value * (value > 0.3 ? 1 : 0.2) });
+  }
+  if (scored.length === 0) return null;
+  scored.sort((a, b) => b.score - a.score);
+  // The most vivid tenth, averaged, so one odd pixel can't decide.
+  const top = scored.slice(0, Math.max(1, Math.floor(scored.length / 10)));
+  if (top[0].score < 0.12) return null;
+  const vivid = top.reduce<RGB>((sum, { rgb }) => [sum[0] + rgb[0], sum[1] + rgb[1], sum[2] + rgb[2]], [0, 0, 0]).map(
+    (c) => c / top.length
+  ) as RGB;
+
+  const deep = mix(vivid, [0, 0, 0], 0.82);
+  const lit = luminance(vivid) < 0.3 ? mix(vivid, [255, 255, 255], 0.35) : vivid;
+  const dark: CoverPalette = { bg: css(deep), fg: css(WHITE), accent: css(lit), box: css(WHITE), boxText: css(deep) };
+
+  const darkText = luminance(vivid) > 0.4;
+  const text = darkText ? BLACK : WHITE;
+  const accent = darkText ? mix(vivid, [0, 0, 0], 0.6) : mix(vivid, [255, 255, 255], 0.7);
+  const bright: CoverPalette = { bg: css(vivid), fg: css(text), accent: css(accent), box: css(text), boxText: css(vivid) };
+  return [dark, bright];
+}
+
+const paletteCache = new Map<string, Promise<[CoverPalette, CoverPalette] | null>>();
+
+/** The colour sets for a cover image, read from a small copy of it. Null when it can't be read. Never throws. */
+export function CoverPalettes(url: string): Promise<[CoverPalette, CoverPalette] | null> {
+  const cached = paletteCache.get(url);
+  if (cached) return cached;
+  const request = (async () => {
+    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!res.ok) return null;
+    const bitmap = await createImageBitmap(await res.blob(), { resizeWidth: 24, resizeHeight: 24 });
+    const canvas = new OffscreenCanvas(24, 24);
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.drawImage(bitmap, 0, 0);
+    return PalettesFromPixels(context.getImageData(0, 0, 24, 24).data);
+  })().catch(() => null);
+  if (paletteCache.size >= 40) paletteCache.delete(paletteCache.keys().next().value!);
+  paletteCache.set(url, request);
+  return request;
+}

@@ -113,3 +113,52 @@ describe("PlanScene and PlanSoloRows", () => {
     expect(PlanSoloRows(short, 2).map((r) => r.words.map((w) => w.text))).toEqual([["say"], ["it"], ["back"]]);
   });
 });
+
+describe("EditLinesFrom extras", () => {
+  test("keeps background vocals as ad-libs, with their own times", () => {
+    const [line] = EditLinesFrom({
+      Type: "Syllable",
+      Content: [
+        {
+          Type: "Vocal",
+          Lead: { StartTime: 1, EndTime: 3, Syllables: [syl("Hold", 1, 2), syl("on", 2, 3)] },
+          Background: [{ StartTime: 2.5, EndTime: 3.5, Syllables: [syl("(hold", 2.5, 3), syl("on)", 3, 3.5)] }],
+        },
+      ],
+    })!;
+    expect(line.adlibs?.map((w) => [w.text, w.start])).toEqual([
+      ["(hold", 2.5],
+      ["on)", 3],
+    ]);
+  });
+
+  test("carries each word's romanization, and the line's translation", () => {
+    const [line] = EditLinesFrom({
+      Type: "Syllable",
+      Content: [
+        {
+          Type: "Vocal",
+          Lead: {
+            StartTime: 0,
+            EndTime: 2,
+            TranslatedText: "Love",
+            Syllables: [
+              { Text: "愛", TransliteratedText: "ai", IsPartOfWord: false, StartTime: 0, EndTime: 1 },
+              { Text: "OK", IsPartOfWord: false, StartTime: 1, EndTime: 2 },
+            ],
+          },
+        },
+      ],
+    })!;
+    expect(line.words.map((w) => w.romaji)).toEqual(["ai", undefined]);
+    expect(line.translation).toBe("Love");
+  });
+
+  test("keeps a line-synced line's romanization for the subtitle", () => {
+    const [line] = EditLinesFrom({
+      Type: "Line",
+      Content: [{ Type: "Vocal", Text: "愛してる", TransliteratedText: "aishiteru", StartTime: 0, EndTime: 2 }],
+    })!;
+    expect(line.romaji).toBe("aishiteru");
+  });
+});

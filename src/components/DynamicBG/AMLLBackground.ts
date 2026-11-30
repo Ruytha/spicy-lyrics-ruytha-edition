@@ -5,6 +5,7 @@ import {
   $animationFpsCap,
   $animationFpsCapEnabled,
   $bgRenderQuality,
+  $pageBackgroundCovered,
   type RenderQuality,
 } from "../../utils/stores.ts";
 import Logger from "../../utils/Logger.ts";
@@ -148,8 +149,9 @@ $bgRenderQuality.listen(applySettingsToAll);
 
 // AMLL runs its own frame loop, so stop it outright while nothing of the page shows.
 document.addEventListener("visibilitychange", () => {
-  AMLLBackgroundMap.forEach((instance) => {
-    if (offScreen()) {
+  AMLLBackgroundMap.forEach((instance, key) => {
+    // The lyrics page's mesh ("lpagebg") also stays paused under Edit Mode's stage.
+    if (offScreen() || (key === "lpagebg" && $pageBackgroundCovered.get())) {
       instance.pause();
     } else {
       instance.resume();

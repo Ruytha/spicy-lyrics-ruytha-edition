@@ -1154,3 +1154,457 @@
     opacity: 1;
   }
 }
+
+/* ─── Cover colours ───────────────────────────────────────────────────────── */
+
+/* Two sets read from the song's cover (EditAssets.ts), written on the stage as --c1-* and
+   --c2-*: a deep shade of its most vivid colour with that colour as the accent, and the
+   colour itself as the background. */
+#SpicyLyricsPage .SL_TypoStage[data-palette="c1"] {
+  --bg: var(--c1-bg);
+  --fg: var(--c1-fg);
+  --accent: var(--c1-accent);
+  --box: var(--c1-box);
+  --box-text: var(--c1-boxText);
+}
+
+#SpicyLyricsPage .SL_TypoStage[data-palette="c2"] {
+  --bg: var(--c2-bg);
+  --fg: var(--c2-fg);
+  --accent: var(--c2-accent);
+  --box: var(--c2-box);
+  --box-text: var(--c2-boxText);
+}
+
+/* ─── 3D off ──────────────────────────────────────────────────────────────── */
+
+/* Words come in flat: the fly and flip entrances fall back to the slam. */
+#SpicyLyricsPage .SL_TypoStage.Flat .SL_TypoWord.In.E_fly:not(.S_letters, .S_echo),
+#SpicyLyricsPage .SL_TypoStage.Flat .SL_TypoWord.In.E_flip:not(.S_letters, .S_echo) {
+  animation: SL_TypoSlam 0.22s cubic-bezier(0.2, 1.5, 0.4, 1) forwards;
+}
+
+/* ─── Transitions between lines ───────────────────────────────────────────── */
+
+/* Wipe: an accent block sweeps across the stage as the new line comes in. */
+#SpicyLyricsPage .SL_Wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--accent);
+  translate: -101% 0;
+}
+
+#SpicyLyricsPage .SL_Wipe.T_wipe {
+  animation: SL_Wipe 0.42s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+}
+
+@keyframes SL_Wipe {
+  from {
+    translate: -101% 0;
+  }
+  to {
+    translate: 101% 0;
+  }
+}
+
+/* Whip: the new line arrives with a blurred swing from the side. */
+#SpicyLyricsPage .SL_TypoLine.T_whip {
+  animation: SL_Whip 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes SL_Whip {
+  from {
+    translate: 45% 0;
+    filter: blur(1.2cqmin);
+    opacity: 0.2;
+  }
+}
+
+/* Glitch: the line jumps between offset slices for a moment. */
+#SpicyLyricsPage .SL_TypoLine.T_glitch {
+  animation: SL_Glitch 0.26s steps(1, end);
+}
+
+@keyframes SL_Glitch {
+  0% {
+    clip-path: inset(0 0 55% 0);
+    translate: -3% 0;
+  }
+  25% {
+    clip-path: inset(40% 0 20% 0);
+    translate: 4% 0;
+  }
+  50% {
+    clip-path: inset(10% 0 45% 0);
+    translate: -2% 0;
+  }
+  75% {
+    clip-path: inset(60% 0 0 0);
+    translate: 2% 0;
+  }
+  100% {
+    clip-path: inset(0);
+    translate: 0 0;
+  }
+}
+
+/* Zoom: the camera rushes through to the new line. */
+#SpicyLyricsPage .SL_TypoLine.T_zoom {
+  animation: SL_ZoomThrough 0.32s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes SL_ZoomThrough {
+  from {
+    scale: 2.6;
+    opacity: 0;
+  }
+}
+
+/* ─── Ad-libs ─────────────────────────────────────────────────────────────── */
+
+/* Background vocals: small, tilted, in the accent colour, popping in round the edges on
+   their own timing. */
+#SpicyLyricsPage .SL_Adlibs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#SpicyLyricsPage .SL_Adlib {
+  position: absolute;
+  font-size: 7cqh;
+  font-style: italic;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--accent);
+  rotate: var(--rot);
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity 0.18s,
+    scale 0.3s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+#SpicyLyricsPage .SL_Adlib.In {
+  opacity: 0.9;
+  scale: 1;
+}
+
+/* ─── Romanization and translations ───────────────────────────────────────── */
+
+/* Each word's romanization, small under it, while Romanization is on. */
+#SpicyLyricsPage .SL_TypoStage.ShowRoma .SL_TypoWord[data-roma]::after {
+  content: attr(data-roma);
+  display: block;
+  margin-top: 0.04em;
+  font-family: "Inter", system-ui, sans-serif !important;
+  font-size: 0.24em;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  line-height: 1.1;
+  color: var(--fg);
+  opacity: 0.75;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+
+/* The subtitle: a line-synced line's romanization and the translation, at the bottom. */
+#SpicyLyricsPage .SL_TypoSub {
+  position: absolute;
+  left: 8cqw;
+  right: 8cqw;
+  bottom: 15cqh;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6cqh;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+}
+
+#SpicyLyricsPage .SL_TypoSub.In {
+  animation: SL_SubIn 0.3s ease-out forwards;
+}
+
+@keyframes SL_SubIn {
+  from {
+    opacity: 0;
+    translate: 0 30%;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+#SpicyLyricsPage .SL_TypoStage .SL_TypoSub > span {
+  display: none;
+  max-width: 100%;
+  padding: 0.25em 0.7em;
+  font-family: "Inter", system-ui, sans-serif !important;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.25;
+  color: var(--box-text);
+  background: var(--box);
+}
+
+#SpicyLyricsPage .SL_TypoStage .SL_TypoSub > .Roma {
+  font-size: 3.6cqh;
+}
+
+#SpicyLyricsPage .SL_TypoStage .SL_TypoSub > .Trans {
+  font-size: 3cqh;
+  font-style: italic;
+}
+
+#SpicyLyricsPage .SL_TypoStage.ShowRoma .SL_TypoSub > .Roma:not(:empty),
+#SpicyLyricsPage .SL_TypoStage.ShowTrans .SL_TypoSub > .Trans:not(:empty) {
+  display: block;
+}
+
+/* ─── Gap scenes: Canvas and artist ───────────────────────────────────────── */
+
+#SpicyLyricsPage .SL_GapCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.2) contrast(1.05);
+}
+
+#SpicyLyricsPage .SL_TypoStage .SL_GapTitle.Over {
+  z-index: 1;
+  color: #fff;
+  text-shadow: 0 0.04em 0.3em rgba(0, 0, 0, 0.6);
+}
+
+#SpicyLyricsPage .SL_GapArtist {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--accent);
+}
+
+#SpicyLyricsPage .SL_GapArtist.Empty {
+  display: none;
+}
+
+/* The photo in black and white, laid over the accent colour, so it takes the palette's tint. */
+#SpicyLyricsPage .SL_GapArtist > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.5);
+  mix-blend-mode: multiply;
+  animation: SL_ArtistDrift 14s ease-in-out infinite alternate;
+}
+
+@keyframes SL_ArtistDrift {
+  from {
+    scale: 1.06;
+    translate: -1.5% 0;
+  }
+  to {
+    scale: 1.14;
+    translate: 1.5% -1%;
+  }
+}
+
+#SpicyLyricsPage .SL_TypoStage .SL_GapArtistName {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8cqh;
+  z-index: 1;
+  font-family: "Anton", system-ui, sans-serif !important;
+  font-weight: 400;
+  font-size: 22cqh;
+  line-height: 0.9;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--bg);
+}
+
+/* The outlined copy above it, offset, in the background's colour. */
+#SpicyLyricsPage .SL_TypoStage .SL_GapArtistName.Outline {
+  bottom: calc(8cqh + 18cqh);
+  color: transparent;
+  -webkit-text-stroke: 0.3cqh var(--bg);
+  opacity: 0.8;
+}
+
+/* ─── Options menu and recording ──────────────────────────────────────────── */
+
+#SpicyLyricsPage .SL_EditMenu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 230px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(16, 16, 22, 0.86);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  color: #fff;
+}
+
+#SpicyLyricsPage .SL_EditMenu[hidden] {
+  display: none;
+}
+
+#SpicyLyricsPage .SL_EditMenuLabel {
+  padding: 2px 6px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+#SpicyLyricsPage .SL_EditSegments {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 2px;
+  margin-bottom: 6px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+#SpicyLyricsPage .SL_EditSegments > button {
+  padding: 6px 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#SpicyLyricsPage .SL_EditSegments > button[aria-checked="true"] {
+  background: #fff;
+  color: #111;
+}
+
+#SpicyLyricsPage .SL_EditMenuToggle,
+#SpicyLyricsPage .SL_EditMenuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+#SpicyLyricsPage .SL_EditMenuToggle:hover,
+#SpicyLyricsPage .SL_EditMenuItem:hover,
+#SpicyLyricsPage .SL_EditSegments > button:not([aria-checked="true"]):hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+#SpicyLyricsPage .SL_EditMenuItem {
+  margin-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0 0 8px 8px;
+  padding-top: 10px;
+}
+
+#SpicyLyricsPage .SL_EditSwitch {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background-color 0.15s;
+}
+
+#SpicyLyricsPage .SL_EditSwitch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 0.15s;
+}
+
+#SpicyLyricsPage .SL_EditMenuToggle[aria-checked="true"] .SL_EditSwitch {
+  background: #1ed760;
+}
+
+#SpicyLyricsPage .SL_EditMenuToggle[aria-checked="true"] .SL_EditSwitch::after {
+  translate: 12px 0;
+}
+
+#SpicyLyricsPage .SL_EditMenu button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+/* Recording: a red dot and the time, at the start of the bar. */
+#SpicyLyricsPage .SL_EditRec {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding-left: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #ff5c5c;
+}
+
+#SpicyLyricsPage .SL_EditControls.Recording .SL_EditRec {
+  display: inline-flex;
+}
+
+#SpicyLyricsPage .SL_EditRec::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff3b3b;
+  animation: SL_RecBlink 1s steps(2, start) infinite;
+}
+
+@keyframes SL_RecBlink {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #SpicyLyricsPage .SL_GapArtist > img,
+  #SpicyLyricsPage .SL_EditRec::before {
+    animation: none;
+  }
+
+  #SpicyLyricsPage .SL_Adlib {
+    transition: none;
+  }
+}

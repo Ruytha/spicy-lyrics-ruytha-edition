@@ -7,6 +7,7 @@ import {
   BACKGROUND_STYLES,
   type BackgroundStyle,
   type BeatPulseStrength,
+  $pageBackgroundCovered,
 } from "../../utils/stores.ts";
 import { isExperimentEnabled } from "../../utils/experiments.ts";
 import BlobURLMaker from "../../utils/BlobURLMaker.ts";
@@ -88,8 +89,8 @@ function startKawarp(kawarp: Kawarp) {
   playKawarp(kawarp);
   runningKawarps.add(kawarp);
   // Loaded while its key was suspended: stay stopped until SetKawarpSuspended lifts it.
-  for (const key of suspendedKawarpKeys) {
-    if (KawarpMap.get(key) === kawarp) kawarp.stop();
+  for (const [key, instance] of KawarpMap) {
+    if (instance === kawarp && isSuspended(key)) kawarp.stop();
   }
 }
 
@@ -98,6 +99,15 @@ function startKawarp(kawarp: Kawarp) {
 // video-frame callbacks Kawarp runs on its own for a video source.
 const suspendedKawarpKeys = new Set<HTMLElement | string>();
 
+/**
+ * Suspended for any reason: by its owner (SetKawarpSuspended), or, for the lyrics page's
+ * background, because Edit Mode's stage covers the page. The two are kept apart so one
+ * lifting can't undo the other.
+ */
+function isSuspended(key: HTMLElement | string): boolean {
+  return suspendedKawarpKeys.has(key) || (key === PAGE_BACKGROUND_KEY && $pageBackgroundCovered.get());
+}
+
 export function SetKawarpSuspended(key: HTMLElement | string, suspended: boolean) {
   if (suspended) suspendedKawarpKeys.add(key);
   else suspendedKawarpKeys.delete(key);
@@ -105,9 +115,25 @@ export function SetKawarpSuspended(key: HTMLElement | string, suspended: boolean
   // Speed changes skip a suspended instance; it catches up here.
   if (kawarp && !suspended) applyAnimationSpeed(kawarp);
   if (!kawarp || !runningKawarps.has(kawarp)) return;
-  if (suspended) kawarp.stop();
+  if (isSuspended(key)) kawarp.stop();
   else playKawarp(kawarp);
 }
+
+// Edit Mode covering the page: the page background stops (Kawarp, or the AMLL mesh) and
+// picks up again when the stage goes, unless something else still holds it.
+$pageBackgroundCovered.listen((covered) => {
+  const kawarp = KawarpMap.get(PAGE_BACKGROUND_KEY);
+  if (kawarp && runningKawarps.has(kawarp)) {
+    if (covered) kawarp.stop();
+    else if (!isSuspended(PAGE_BACKGROUND_KEY)) {
+      applyAnimationSpeed(kawarp);
+      playKawarp(kawarp);
+    }
+  }
+  const mesh = AMLLBackgroundMap.get(PAGE_BACKGROUND_KEY);
+  if (covered) mesh?.pause();
+  else if (!document.hidden) mesh?.resume();
+});
 
 // ─── Music-driven clock ──────────────────────────────────────────────────────
 //
@@ -158,7 +184,7 @@ export function getBackgroundMotionState() {
     follow,
     instances: [...KawarpMap].map(([key, kawarp]) => ({
       key: typeof key === "string" ? key : key.id || key.className,
-      rendering: runningKawarps.has(kawarp) && !suspendedKawarpKeys.has(key),
+      rendering: runningKawarps.has(kawarp) && !isSuspended(key),
       inPopup: kawarpCanvases.get(kawarp)?.ownerDocument !== document,
       blurPasses: kawarp.blurPasses,
       scale: kawarp.scale,
@@ -176,7 +202,7 @@ onAnimationFrame((timestamp) => {
   if (KawarpMap.size === 0) return;
   let rendering = false;
   KawarpMap.forEach((kawarp, key) => {
-    if (runningKawarps.has(kawarp) && !suspendedKawarpKeys.has(key)) rendering = true;
+    if (runningKawarps.has(kawarp) && !isSuspended(key)) rendering = true;
   });
   if (!rendering) return;
 
@@ -197,7 +223,7 @@ onAnimationFrame((timestamp) => {
   }
 
   KawarpMap.forEach((kawarp, key) => {
-    if (!runningKawarps.has(kawarp) || suspendedKawarpKeys.has(key)) return;
+    if (!runningKawarps.has(kawarp) || isSuspended(key)) return;
     // A no-op unless the pass count changes (the page moving into or out of the popup).
     kawarp.blurPasses = blurPassesFor(kawarp, key, reactive);
     if (!reactive) {
@@ -715,6 +741,8 @@ async function applyAmllBackground(host: HTMLElement, key: string, track: TrackS
     canvas.classList.add("spicy-dynamic-bg", "AMLLBackground", "is-pending");
     AMLLBackgroundMap.set(key, instance);
     host.appendChild(canvas);
+    // A new mesh under Edit Mode's stage starts paused, like the one it replaces.
+    if (key === PAGE_BACKGROUND_KEY && $pageBackgroundCovered.get()) instance.pause();
   }
   canvas.setAttribute("data-cover-id", track.coverUri);
 
@@ -966,7 +994,7 @@ function setAnimationSpeed(speed: number) {
   currentSpeed = reducedMotion.matches || calm ? Math.min(speed, PAUSED_SPEED) : speed;
   // A suspended instance isn't drawn; SetKawarpSuspended brings it up to speed when it resumes.
   KawarpMap.forEach((kawarp, key) => {
-    if (!suspendedKawarpKeys.has(key)) applyAnimationSpeed(kawarp);
+    if (!isSuspended(key)) applyAnimationSpeed(kawarp);
   });
   SetAMLLAnimationSpeed(amllSpeed());
 }

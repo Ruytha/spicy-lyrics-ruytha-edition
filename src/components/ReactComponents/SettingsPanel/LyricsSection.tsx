@@ -3,6 +3,10 @@ import type { WritableAtom } from "nanostores";
 import {
   $amllHidePassedLines,
   $communityLyrics,
+  $edit3D,
+  $editFlashes,
+  $editIcons,
+  $editIntensity,
   $neteaseLyrics,
   $qqLyrics,
   $amllLyricsBlur,
@@ -27,6 +31,7 @@ import {
   RENDERER_VISUAL_STYLES,
   RENDERER_VISUAL_STYLE_LABELS,
   type CommunityLyrics,
+  type EditIntensity,
   type PinnedCredits,
   type RendererVisualStyle,
   type RomanizationDisplay,
@@ -394,6 +399,52 @@ const groups: GroupDef[] = [
         "amll hide passed previous lines",
         $amllHidePassedLines
       ),
+    ],
+  },
+  {
+    title: "Edit Mode",
+    settings: [
+      {
+        id: "editIntensity",
+        label: "Edit Mode Intensity",
+        description:
+          "How hard Edit Mode moves: the punches on the beat, the shake, the tilt and how far the camera swings. Turn it on with the clapperboard button on the lyrics page, or E.",
+        keywords: "edit mode typography intensity chill wild strength punch shake",
+        Control: ({ label }) => (
+          <Select
+            label={label}
+            value={useStore($editIntensity)}
+            options={["chill", "normal", "wild"]}
+            labels={["Chill", "Normal", "Wild"]}
+            onChange={(v) => $editIntensity.set(v as EditIntensity)}
+          />
+        ),
+      },
+      {
+        id: "editFlashes",
+        label: "Flash on Drops",
+        description: "On a drop, Edit Mode flips the screen's colours for a moment. Turn it off to keep them steady.",
+        keywords: "edit mode flash invert drop photosensitive strobe",
+        Control: ({ label }) => (
+          <Toggle label={label} checked={useStore($editFlashes)} onChange={(v) => $editFlashes.set(v)} />
+        ),
+      },
+      {
+        id: "edit3D",
+        label: "Edit Mode 3D",
+        description:
+          "The type turns on a 3D plane, words fly and flip in, and the gaps can show the cube and the tunnel. Off keeps everything flat, which is lighter on the GPU.",
+        keywords: "edit mode 3d camera perspective flat performance gpu",
+        Control: ({ label }) => <Toggle label={label} checked={useStore($edit3D)} onChange={(v) => $edit3D.set(v)} />,
+      },
+      {
+        id: "editIcons",
+        label: "Look Up Icons",
+        description:
+          "A picture word in each line (heart, moon, fire...) gets an icon behind it, looked up in the Iconify library. Only that word is sent. Off makes no lookups.",
+        keywords: "edit mode icons iconify lookup privacy picture",
+        Control: ({ label }) => <Toggle label={label} checked={useStore($editIcons)} onChange={(v) => $editIcons.set(v)} />,
+      },
     ],
   },
   {

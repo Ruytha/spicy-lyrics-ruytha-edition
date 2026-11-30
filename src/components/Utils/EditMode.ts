@@ -10,15 +10,32 @@
 //
 // Lyrics without timing (plain, or none) keep the page as it is and get the beat effects
 // on the whole frame instead. Reduced motion keeps the type and drops what moves or
-// flashes. Esc turns it off, as does the button.
+// flashes. Esc or E turns it off, as does the button.
+//
+// The options (in the player bar's menu, and under Settings → Lyrics → Edit Mode) scale
+// how hard it moves, and turn the drop's flip, the 3D and the icon lookups off.
+import { toast } from "sonner";
 import "../../css/EditMode.css";
 import { onAnimationFrame } from "../../utils/AnimationFrameLoop.ts";
 import { getDynamicAudioAnalysis } from "../../utils/audioAnalysis.ts";
-import { $currentLyricsData, $editMode } from "../../utils/stores.ts";
+import {
+  $currentLyricsData,
+  $edit3D,
+  $editFlashes,
+  $editIcons,
+  $editIntensity,
+  $editMode,
+  $pageBackgroundCovered,
+  $translationsBelow,
+  type EditIntensity,
+} from "../../utils/stores.ts";
+import { $romanization } from "../../utils/uiState.ts";
+import ArtistVisuals from "../DynamicBG/ArtistVisuals/Main.ts";
+import { AttachCanvasMedia, GetPlayingCanvasInfo, LoadCanvasMedia, type CanvasMedia } from "../DynamicBG/CanvasVideo.ts";
 import { SpotifyPlayer } from "../Global/SpotifyPlayer.ts";
 import { PageContainer } from "../Pages/PageView.ts";
 import { EditDirector } from "./EditDirector.ts";
-import { CoverUrl, IconFor, PickKeyword } from "./EditAssets.ts";
+import { CoverPalettes, CoverUrl, IconFor, PickKeyword, type CoverPalette } from "./EditAssets.ts";
 import { EditLinesFrom, LineIndexAt, PlanLine, PlanScene, PlanSoloRows, type EditLine } from "./EditTypography.ts";
 
 /** Zoom added per unit of punch, on the type, and on the whole page without it. */
@@ -69,6 +86,25 @@ const COUNTDOWN_BEATS = 4;
  */
 const HOLD_GAP = 3;
 const LINGER = 0.6;
+/** How much each intensity scales the punches, shake, tilt and camera swing. */
+const INTENSITY: Record<EditIntensity, number> = { chill: 0.45, normal: 1, wild: 1.7 };
+/** Cuts between one line and the next, picked per line. */
+const TRANSITIONS = ["wipe", "whip", "glitch", "zoom"] as const;
+/** Where ad-libs pop up round the edges (left %, top %, tilt in degrees), in turn. */
+const ADLIB_SPOTS: [number, number, number][] = [
+  [8, 14, -8],
+  [70, 10, 6],
+  [6, 76, 5],
+  [68, 80, -6],
+  [82, 44, 9],
+  [3, 44, -7],
+];
+/** Seconds an ad-lib stays after its last syllable ends. */
+const ADLIB_HOLD = 1.2;
+/** Longest clip recorded, and the recording's frame rate and bitrate. */
+const CLIP_MAX_MS = 30000;
+const CLIP_FPS = 30;
+const CLIP_BITRATE = 8_000_000;
 
 const FONTS_URL =
   "https://fonts.googleapis.com/css2?family=Anton&family=Inter:ital,wght@0,800;1,800&family=Poppins:wght@800;900&display=swap";
@@ -92,10 +128,24 @@ type Shown = {
   starts: number[];
   rows: HTMLElement[];
   next: number;
+  adlibs: { el: HTMLElement; start: number; end: number }[];
 };
+
+const emptyShown = (): Shown => ({
+  index: -1,
+  solo: false,
+  iconWord: -1,
+  uri: lyrics.uri,
+  words: [],
+  wordRows: [],
+  starts: [],
+  rows: [],
+  next: 0,
+  adlibs: [],
+});
 /** The line on the stage, and how far into it the words have come in. */
 let shown: Shown | null = null;
-let shownPalette = -1;
+let shownPalette = "";
 /** The type's tilt now and where it's heading (degrees). */
 let tilt = 0;
 let tiltTarget = 0;
@@ -109,6 +159,23 @@ let cameraSwing = 0;
 let gapScene: string | null = null;
 /** The next letter of the title the "letters" gap scene shows. */
 let gapLetter = 0;
+/** Stops the Canvas video a gap scene is playing, when it has one. */
+let detachGapCanvas: (() => void) | null = null;
+
+/**
+ * What the playing song brings besides its lyrics, looked up once per song while Edit Mode
+ * is on: colour sets from its cover, its Canvas video and its artist's photo.
+ */
+let extras: {
+  uri: string | null;
+  palettes: [CoverPalette, CoverPalette] | null;
+  canvas: CanvasMedia | null;
+  artist: string | null;
+} = { uri: null, palettes: null, canvas: null, artist: null };
+/** The stage the cover colours were last written on, so a new stage gets them too. */
+let paletteStage: HTMLElement | null = null;
+
+const intensity = () => INTENSITY[$editIntensity.get()] ?? 1;
 
 function readLyrics() {
   const source = $currentLyricsData.get();
@@ -138,6 +205,50 @@ function loadFonts(doc: Document) {
   });
 }
 
+/** Looks up the song's extras, dropping each answer that lands after the song has changed. */
+function loadExtras(uri: string) {
+  extras = { uri, palettes: null, canvas: null, artist: null };
+  paletteStage = null;
+  const current = () => extras.uri === uri;
+  const cover = CoverUrl();
+  if (cover) {
+    CoverPalettes(cover).then((palettes) => {
+      if (current()) {
+        extras.palettes = palettes;
+        paletteStage = null;
+      }
+    });
+  }
+  const canvas = GetPlayingCanvasInfo();
+  if (canvas) {
+    LoadCanvasMedia(canvas)
+      .then((media) => {
+        if (current()) extras.canvas = media;
+      })
+      .catch(() => {});
+  }
+  const artistId = SpotifyPlayer.GetArtists()?.[0]?.uri?.replace("spotify:artist:", "");
+  const trackId = SpotifyPlayer.GetId();
+  if (artistId && trackId && !uri.startsWith("spotify:local:")) {
+    ArtistVisuals.ApplyContent(artistId, trackId)
+      .then((url) => {
+        // The lookup falls back to the cover, which the other scenes show already.
+        if (current() && typeof url === "string" && url !== cover) extras.artist = url;
+      })
+      .catch(() => {});
+  }
+}
+
+/** Writes the cover's colour sets onto the stage as the "c1" and "c2" palettes (EditMode.css). */
+function applyCoverPalettes(stage: HTMLElement) {
+  if (paletteStage === stage) return;
+  paletteStage = stage;
+  const sets = extras.palettes;
+  sets?.forEach((set, i) => {
+    for (const [name, value] of Object.entries(set)) stage.style.setProperty(`--c${i + 1}-${name}`, value);
+  });
+}
+
 function ensureStage(box: HTMLElement): HTMLElement {
   let stage = box.querySelector<HTMLElement>(":scope > .SL_TypoStage");
   if (!stage) {
@@ -149,11 +260,17 @@ function ensureStage(box: HTMLElement): HTMLElement {
       `<div class="SL_TypoGhost"></div><div class="SL_TypoFrame">` +
       `<div class="SL_Gap"><div class="SL_GapScene"></div>` +
       `<div class="SL_GapRings"></div><div class="SL_GapCount">${dots}</div></div>` +
-      `<div class="SL_Shape"></div><div class="SL_TypoIcon"></div><div class="SL_TypoLine"></div></div>`;
+      `<div class="SL_Shape"></div><div class="SL_TypoIcon"></div><div class="SL_TypoLine"></div>` +
+      `<div class="SL_Adlibs"></div></div>` +
+      `<div class="SL_TypoSub"><span class="Roma"></span><span class="Trans"></span></div>` +
+      `<div class="SL_Wipe"></div>`;
     gapScene = null;
+    detachGapCanvas?.();
+    detachGapCanvas = null;
     box.prepend(stage);
     shown = null;
-    shownPalette = -1;
+    shownPalette = "";
+    paletteStage = null;
   }
   return stage;
 }
@@ -169,7 +286,92 @@ const ICONS = {
   play: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z"/></svg>`,
   pause: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg>`,
   next: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg>`,
+  options: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
 };
+
+// ─── Recording ───────────────────────────────────────────────────────────────
+//
+// Records the window as a video (no sound: the capture has none to give), for up to
+// CLIP_MAX_MS, and saves it as a WebM file. The capture asks for permission each time.
+
+let recorder: MediaRecorder | null = null;
+let recordingSince = 0;
+let recordingTimer: ReturnType<typeof setTimeout> | null = null;
+
+function saveClip(blob: Blob) {
+  const { title } = songInfo();
+  const name = `Edit Mode - ${title.replace(/[\\/:*?"<>|]+/g, "").trim() || "clip"}.webm`;
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast.success("Clip saved", { description: `${name}, in your Downloads folder.` });
+}
+
+async function toggleRecording() {
+  if (recorder) {
+    recorder.stop();
+    return;
+  }
+  const devices = navigator.mediaDevices as MediaDevices & { getDisplayMedia?: (o: unknown) => Promise<MediaStream> };
+  if (!devices?.getDisplayMedia || typeof MediaRecorder === "undefined") {
+    toast.error("Recording isn't available", { description: "This version of Spotify can't capture its window." });
+    return;
+  }
+  let stream: MediaStream;
+  try {
+    stream = await devices.getDisplayMedia({
+      video: { frameRate: CLIP_FPS },
+      audio: false,
+      preferCurrentTab: true,
+      selfBrowserSurface: "include",
+    });
+  } catch {
+    toast("Recording cancelled");
+    return;
+  }
+  const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
+  const chunks: Blob[] = [];
+  const active = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: CLIP_BITRATE });
+  active.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  active.onstop = () => {
+    stream.getTracks().forEach((t) => t.stop());
+    if (recordingTimer) clearTimeout(recordingTimer);
+    recorder = null;
+    recordingTimer = null;
+    if (chunks.length) saveClip(new Blob(chunks, { type: "video/webm" }));
+  };
+  // Stopping the share from the system's own control ends the clip too.
+  stream.getVideoTracks()[0]?.addEventListener("ended", () => active.state !== "inactive" && active.stop());
+  active.start(1000);
+  recorder = active;
+  recordingSince = performance.now();
+  recordingTimer = setTimeout(() => active.state !== "inactive" && active.stop(), CLIP_MAX_MS);
+}
+
+// ─── Options menu ────────────────────────────────────────────────────────────
+
+const OPTION_TOGGLES = [
+  { key: "flashes", label: "Flash on drops", store: $editFlashes },
+  { key: "3d", label: "3D", store: $edit3D },
+  { key: "icons", label: "Look up icons", store: $editIcons },
+] as const;
+
+function renderMenu(menu: HTMLElement) {
+  const level = $editIntensity.get();
+  menu.querySelectorAll<HTMLElement>("[data-intensity]").forEach((b) => {
+    b.setAttribute("aria-checked", String(b.dataset.intensity === level));
+  });
+  for (const { key, store } of OPTION_TOGGLES) {
+    menu.querySelector(`[data-toggle="${key}"]`)?.setAttribute("aria-checked", String(store.get()));
+  }
+  const record = menu.querySelector<HTMLElement>("[data-action=record]");
+  if (record) record.textContent = recorder ? "Stop recording" : `Record a clip (up to ${CLIP_MAX_MS / 1000} s)`;
+}
 let lastPointerMove = 0;
 /** Documents already reporting pointer moves (the main window, the popup's). */
 const watchedDocs = new WeakSet<Document>();
@@ -187,17 +389,62 @@ function ensureControls(box: HTMLElement): HTMLElement {
   bar = doc.createElement("div");
   bar.className = "SL_EditControls";
   bar.innerHTML =
+    `<span class="SL_EditRec" aria-live="polite"></span>` +
     `<button type="button" class="SL_EditButton" data-action="prev" aria-label="Previous">${ICONS.prev}</button>` +
     `<button type="button" class="SL_EditButton Main" data-action="toggle" aria-label="Play"></button>` +
     `<button type="button" class="SL_EditButton" data-action="next" aria-label="Next">${ICONS.next}</button>` +
     `<span class="SL_EditTime Now">0:00</span>` +
     `<div class="SL_EditTrack" role="slider" aria-label="Seek" tabindex="0"><div class="SL_EditFill"></div></div>` +
-    `<span class="SL_EditTime Total">0:00</span>`;
+    `<span class="SL_EditTime Total">0:00</span>` +
+    `<button type="button" class="SL_EditButton" data-action="options" aria-label="Edit Mode options" aria-haspopup="menu" aria-expanded="false">${ICONS.options}</button>` +
+    `<div class="SL_EditMenu" role="menu" hidden>` +
+    `<div class="SL_EditMenuLabel">Intensity</div>` +
+    `<div class="SL_EditSegments" role="radiogroup" aria-label="Intensity">` +
+    (["chill", "normal", "wild"] as const)
+      .map((v) => `<button type="button" role="radio" data-intensity="${v}">${v[0].toUpperCase()}${v.slice(1)}</button>`)
+      .join("") +
+    `</div>` +
+    OPTION_TOGGLES.map(
+      ({ key, label }) =>
+        `<button type="button" class="SL_EditMenuToggle" role="menuitemcheckbox" data-toggle="${key}">${label}<span class="SL_EditSwitch" aria-hidden="true"></span></button>`
+    ).join("") +
+    `<button type="button" class="SL_EditMenuItem" role="menuitem" data-action="record"></button>` +
+    `</div>`;
+  const menu = bar.querySelector<HTMLElement>(".SL_EditMenu")!;
+  const optionsButton = bar.querySelector<HTMLElement>("[data-action=options]")!;
+  const setMenu = (open: boolean) => {
+    menu.hidden = !open;
+    optionsButton.setAttribute("aria-expanded", String(open));
+    if (open) renderMenu(menu);
+  };
   bar.addEventListener("click", (e) => {
-    const action = (e.target as HTMLElement).closest<HTMLElement>("[data-action]")?.dataset.action;
+    const target = e.target as HTMLElement;
+    const intensityChoice = target.closest<HTMLElement>("[data-intensity]")?.dataset.intensity as EditIntensity | undefined;
+    if (intensityChoice) {
+      $editIntensity.set(intensityChoice);
+      renderMenu(menu);
+      return;
+    }
+    const toggle = target.closest<HTMLElement>("[data-toggle]")?.dataset.toggle;
+    const option = OPTION_TOGGLES.find((o) => o.key === toggle);
+    if (option) {
+      option.store.set(!option.store.get());
+      renderMenu(menu);
+      return;
+    }
+    const action = target.closest<HTMLElement>("[data-action]")?.dataset.action;
     if (action === "prev") Spicetify.Player.back();
     else if (action === "toggle") Spicetify.Player.togglePlay();
     else if (action === "next") Spicetify.Player.next();
+    else if (action === "options") setMenu(menu.hidden);
+    else if (action === "record") {
+      setMenu(false);
+      void toggleRecording();
+    }
+  });
+  // Clicking anywhere else closes the menu.
+  doc.addEventListener("pointerdown", (e) => {
+    if (!menu.hidden && !bar.contains(e.target as Node)) setMenu(false);
   });
   const track = bar.querySelector<HTMLElement>(".SL_EditTrack")!;
   const seekTo = (clientX: number) => {
@@ -245,8 +492,14 @@ function updateControls(bar: HTMLElement, now: number) {
     bar.querySelector(".Now")!.textContent = current;
     bar.querySelector(".Total")!.textContent = total;
   }
+  // Recording: a red dot and the time, kept up while it runs.
+  const rec = bar.querySelector<HTMLElement>(".SL_EditRec")!;
+  const recText = recorder ? formatTime(now - recordingSince) : "";
+  if (rec.textContent !== recText) rec.textContent = recText;
+  bar.classList.toggle("Recording", !!recorder);
   // Stays while hovered or focused, or paused, so it never vanishes from under the pointer.
-  const busy = bar.matches(":hover, :focus-within") || !playing;
+  const menuOpen = !bar.querySelector<HTMLElement>(".SL_EditMenu")!.hidden;
+  const busy = bar.matches(":hover, :focus-within") || !playing || menuOpen;
   bar.classList.toggle("Idle", !busy && now - lastPointerMove > CONTROLS_IDLE_MS);
 }
 
@@ -269,9 +522,13 @@ function ensureFlash(page: HTMLElement): HTMLElement {
  * - columns: the title in tall columns scrolling up and down;
  * - orbit: the title and artist circling the cover;
  * - cube: a cube turning in 3D, the cover on its sides and the title on top and bottom;
- * - tunnel: the title flying out of the distance at the viewer, ring after ring.
+ * - tunnel: the title flying out of the distance at the viewer, ring after ring;
+ * - canvas: the song's Canvas video, full screen, under its title (songs that have one);
+ * - artist: the artist's photo in high contrast, under their name (artists that have one).
  */
-const GAP_SCENES = ["bands", "record", "letters", "columns", "orbit", "cube", "tunnel"] as const;
+const GAP_SCENES = ["bands", "record", "letters", "columns", "orbit", "cube", "tunnel", "canvas", "artist"] as const;
+/** Scenes that need 3D, left out when it's off. */
+const GAP_3D_SCENES = new Set<string>(["cube", "tunnel"]);
 /** Rings of the title in the tunnel, flying at the viewer one after another. */
 const TUNNEL_RINGS = 7;
 type GapSceneName = (typeof GAP_SCENES)[number];
@@ -305,7 +562,21 @@ const GAP_SKELETONS: Record<GapSceneName, string> = {
     `<div class="SL_GapTunnel">` +
     Array.from({ length: TUNNEL_RINGS }, (_, i) => `<div class="SL_TunnelRing${i % 2 ? " Outline" : ""}" style="--i:${i}"></div>`).join("") +
     `</div>`,
+  canvas: `<video class="SL_GapCanvas" muted loop playsinline aria-hidden="true"></video><div class="SL_GapTitle Over"></div>`,
+  artist:
+    `<div class="SL_GapArtist"><img alt="" draggable="false" data-artist></div>` +
+    `<div class="SL_GapArtistName"></div><div class="SL_GapArtistName Outline"></div>`,
 };
+
+/** The gap scenes this song can show: the ones needing 3D only with it on, Canvas and artist only when found. */
+function availableGapScenes(): GapSceneName[] {
+  return GAP_SCENES.filter((name) => {
+    if (GAP_3D_SCENES.has(name)) return $edit3D.get();
+    if (name === "canvas") return !!extras.canvas;
+    if (name === "artist") return !!extras.artist;
+    return true;
+  });
+}
 
 function songInfo(): { title: string; artist: string } {
   const item = Spicetify.Player.data?.item as { name?: string; artists?: { name?: string }[] } | undefined;
@@ -321,6 +592,8 @@ function setGapScene(stage: HTMLElement, name: GapSceneName) {
   gapLetter = 0;
   const scene = stage.querySelector<HTMLElement>(".SL_GapScene");
   if (!scene) return;
+  detachGapCanvas?.();
+  detachGapCanvas = null;
   scene.dataset.scene = name;
   scene.innerHTML = GAP_SKELETONS[name];
 
@@ -343,11 +616,27 @@ function setGapScene(stage: HTMLElement, name: GapSceneName) {
   if (tunnel) tunnel.style.setProperty("--beat", `${director.beatLength().toFixed(3)}s`);
   const path = scene.querySelector("textPath");
   if (path) path.textContent = `${upper}  /  ${artist.toUpperCase()}  /  `.repeat(2);
+  scene.querySelectorAll<HTMLElement>(".SL_GapArtistName").forEach((el) => {
+    el.textContent = artist.toUpperCase();
+  });
   const url = CoverUrl();
   scene.querySelectorAll<HTMLImageElement>("img").forEach((img) => {
-    if (url) img.src = url;
-    img.parentElement!.classList.toggle("Empty", !url);
+    const src = img.hasAttribute("data-artist") ? extras.artist : url;
+    if (src) img.src = src;
+    img.parentElement!.classList.toggle("Empty", !src);
   });
+  const video = scene.querySelector<HTMLVideoElement>(".SL_GapCanvas");
+  if (video && extras.canvas) {
+    const forScene = key;
+    AttachCanvasMedia(video, extras.canvas)
+      .then((detach) => {
+        // The scene may have moved on while the video was attaching.
+        if (gapScene !== forScene) return detach();
+        detachGapCanvas = detach;
+        video.play().catch(() => {});
+      })
+      .catch(() => {});
+  }
   const spin = `${(director.beatLength() * 4).toFixed(3)}s`;
   scene.querySelector<HTMLElement>(".SL_GapRecord")?.style.setProperty("--spin", spin);
   scene.querySelector<HTMLElement>(".SL_GapCube")?.style.setProperty("--spin", spin);
@@ -381,6 +670,10 @@ function pulseRing(stage: HTMLElement, strong: boolean) {
 function buildLine(stage: HTMLElement, line: EditLine, index: number) {
   const doc = stage.ownerDocument;
   const container = stage.querySelector<HTMLElement>(".SL_TypoLine")!;
+  // Cut from the line before (not into the first line, or out of a gap).
+  if (shown && shown.index >= 0 && shown.next > 0 && !reducedMotion.matches) {
+    playTransition(stage, container, TRANSITIONS[(index * 7 + 3) % TRANSITIONS.length]);
+  }
   container.replaceChildren();
   const plan = PlanScene(line, index);
   const solo = plan.scene === "solo";
@@ -404,7 +697,7 @@ function buildLine(stage: HTMLElement, line: EditLine, index: number) {
   const icon = stage.querySelector<HTMLElement>(".SL_TypoIcon")!;
   icon.classList.remove("Shown", "Ready");
   icon.style.removeProperty("--icon");
-  if (keyword) {
+  if (keyword && $editIcons.get()) {
     IconFor(keyword).then((url) => {
       if (!url || shown?.index !== index || shown.uri !== lyrics.uri) return;
       icon.style.setProperty("--icon", `url("${url}")`);
@@ -412,7 +705,7 @@ function buildLine(stage: HTMLElement, line: EditLine, index: number) {
     });
   }
 
-  const next: Shown = { index, solo, iconWord, uri: lyrics.uri, words: [], wordRows: [], starts: [], rows: [], next: 0 };
+  const next: Shown = { ...emptyShown(), index, solo, iconWord };
   for (const row of solo ? PlanSoloRows(line, index) : PlanLine(line, index)) {
     const rowEl = doc.createElement("div");
     rowEl.className = "SL_TypoRow";
@@ -420,6 +713,7 @@ function buildLine(stage: HTMLElement, line: EditLine, index: number) {
     for (const word of row.words) {
       const el = doc.createElement("span");
       el.dataset.text = word.text;
+      if (word.romaji) el.dataset.roma = word.romaji;
       el.className = `SL_TypoWord S_${word.style} E_${word.enter}`;
       el.style.setProperty("--rot", `${word.rotate}deg`);
       if (word.style === "letters") {
@@ -451,13 +745,58 @@ function buildLine(stage: HTMLElement, line: EditLine, index: number) {
   }
   const longest = line.words.reduce((a, b) => (b.text.length > a.text.length ? b : a), line.words[0]);
   stage.querySelector<HTMLElement>(".SL_TypoGhost")!.textContent = solo ? "" : (longest?.text ?? "");
+
+  // Ad-libs: round the edges, each on its own timing.
+  const adlibLayer = stage.querySelector<HTMLElement>(".SL_Adlibs")!;
+  adlibLayer.replaceChildren();
+  (line.adlibs ?? []).forEach((word, i) => {
+    const [left, top, rotate] = ADLIB_SPOTS[(index + i) % ADLIB_SPOTS.length];
+    const el = doc.createElement("span");
+    el.className = "SL_Adlib";
+    el.textContent = word.text;
+    el.style.left = `${left}%`;
+    el.style.top = `${top}%`;
+    el.style.setProperty("--rot", `${rotate}deg`);
+    adlibLayer.append(el);
+    next.adlibs.push({ el, start: word.start, end: word.end + ADLIB_HOLD });
+  });
+
+  // The subtitle: the line romanized (line-synced lyrics; word-synced words carry their
+  // own) and translated, each only when its setting is on.
+  const sub = stage.querySelector<HTMLElement>(".SL_TypoSub")!;
+  sub.querySelector(".Roma")!.textContent = line.romaji ?? "";
+  sub.querySelector(".Trans")!.textContent = line.translation ?? "";
+  sub.classList.remove("In");
+  void sub.offsetWidth;
+  sub.classList.add("In");
   shown = next;
 
   // The next lines' icons, so they're in hand when those lines come.
-  for (let ahead = 1; ahead <= ICON_LOOKAHEAD; ahead++) {
+  for (let ahead = 1; ahead <= ICON_LOOKAHEAD && $editIcons.get(); ahead++) {
     const later = lyrics.lines?.[index + ahead];
     const word = later && PickKeyword(later.words.map((w) => w.text));
     if (word) IconFor(word);
+  }
+}
+
+/**
+ * A cut into the new line: an accent block wiping across, a whip pan, a glitch or a zoom
+ * through. Each moves only translate, scale, opacity, filter or clip-path, and the line's
+ * transform (its camera) is left alone.
+ */
+function playTransition(stage: HTMLElement, line: HTMLElement, kind: (typeof TRANSITIONS)[number]) {
+  const target = kind === "wipe" ? stage.querySelector<HTMLElement>(".SL_Wipe") : line;
+  if (!target) return;
+  for (const t of TRANSITIONS) target.classList.remove(`T_${t}`);
+  void target.offsetWidth;
+  target.classList.add(`T_${kind}`);
+}
+
+/** Ad-libs whose time has come pop in; ones long over fade out. */
+function revealAdlibs(time: number) {
+  if (!shown) return;
+  for (const adlib of shown.adlibs) {
+    adlib.el.classList.toggle("In", time >= adlib.start && time <= adlib.end);
   }
 }
 
@@ -494,8 +833,12 @@ function clearStage(page: HTMLElement | null) {
   box?.style.removeProperty("scale");
   box?.style.removeProperty("translate");
   page?.classList.remove("SL_EditMode", "SL_TypoActive");
+  $pageBackgroundCovered.set(false);
+  detachGapCanvas?.();
+  detachGapCanvas = null;
+  gapScene = null;
   shown = null;
-  shownPalette = -1;
+  shownPalette = "";
   tilt = tiltTarget = 0;
   cameraX = cameraY = lineCameraX = lineCameraY = cameraSwing = 0;
 }
@@ -530,6 +873,7 @@ onAnimationFrame((timestamp) => {
 
   const uri = SpotifyPlayer.GetUri();
   if (uri && uri !== analysisUri) loadAnalysis(uri);
+  if (uri && uri !== extras.uri) loadExtras(uri);
   readLyrics();
 
   const position = SpotifyPlayer.GetPosition() / 1000;
@@ -540,16 +884,24 @@ onAnimationFrame((timestamp) => {
   const box = page.querySelector<HTMLElement>(":scope > .ContentBox");
   if (!box) return;
   const motion = !reducedMotion.matches;
-  const shake = Math.min(page.clientWidth, page.clientHeight) * SHAKE_SHARE;
+  const strength = intensity();
+  const flashes = $editFlashes.get();
+  const threeD = $edit3D.get() && motion;
+  const shake = Math.min(page.clientWidth, page.clientHeight) * SHAKE_SHARE * strength;
   const lines = lyrics.uri === uri ? lyrics.lines : null;
 
   if (lines) {
     page.classList.add("SL_TypoActive");
+    if (!$pageBackgroundCovered.get()) $pageBackgroundCovered.set(true);
     page.querySelector(":scope > .SL_EditFlash")?.remove();
     box.style.removeProperty("scale");
     box.style.removeProperty("translate");
     const stage = ensureStage(box);
     updateControls(ensureControls(box), timestamp);
+    applyCoverPalettes(stage);
+    stage.classList.toggle("Flat", !threeD);
+    stage.classList.toggle("ShowRoma", $romanization.get());
+    stage.classList.toggle("ShowTrans", $translationsBelow.get());
 
     const index = LineIndexAt(lines, position);
     const current = lines[index];
@@ -561,13 +913,16 @@ onAnimationFrame((timestamp) => {
       if (line >= 0) buildLine(stage, lines[line], line);
       else {
         stage.querySelector(".SL_TypoLine")?.replaceChildren();
+        stage.querySelector(".SL_Adlibs")?.replaceChildren();
+        stage.querySelector(".SL_TypoSub")?.classList.remove("In");
         stage.querySelector<HTMLElement>(".SL_TypoGhost")!.textContent = "";
-        shown = { index: -1, solo: false, iconWord: -1, uri: lyrics.uri, words: [], wordRows: [], starts: [], rows: [], next: 0 };
+        shown = emptyShown();
         stage.querySelector(".SL_TypoIcon")?.classList.remove("Shown");
         stage.querySelector<HTMLElement>(".SL_Shape")!.dataset.shape = "none";
       }
     }
     revealWords(position);
+    revealAdlibs(position);
 
     // A gap: no line up (an intro, an instrumental break, the outro).
     const inGap = line < 0;
@@ -575,7 +930,13 @@ onAnimationFrame((timestamp) => {
     if (inGap) {
       const seed = index + 1;
       const bar = Math.max(0, director.barAt(position));
-      setGapScene(stage, GAP_SCENES[(seed * 2 + Math.floor(bar / GAP_SCENE_BARS)) % GAP_SCENES.length]);
+      const scenes = availableGapScenes();
+      setGapScene(stage, scenes[(seed * 2 + Math.floor(bar / GAP_SCENE_BARS)) % scenes.length]);
+    } else if (gapScene) {
+      // Out of the gap: a Canvas video stops rather than playing on unseen.
+      detachGapCanvas?.();
+      detachGapCanvas = null;
+      gapScene = null;
     }
 
     // Colours: each section starts its own run, which moves on every few bars, or every
@@ -583,14 +944,16 @@ onAnimationFrame((timestamp) => {
     const section = Math.max(0, director.sectionAt(position));
     const bar = director.barAt(position);
     const step = bar < 0 ? 0 : inGap ? bar : Math.floor(bar / BARS_PER_PALETTE);
-    const palette = shown?.solo
-      ? PALETTES + ((section * 2 + step) % SOLO_PALETTES)
-      : (section * 3 + step) % PALETTES;
+    // The cover's own two sets join the run when they could be read.
+    const coverSets = extras.palettes ? 2 : 0;
+    const pool = shown?.solo ? SOLO_PALETTES : PALETTES;
+    const pick = ((shown?.solo ? section * 2 : section * 3) + step) % (pool + coverSets);
+    const palette = pick >= pool ? `c${pick - pool + 1}` : String(shown?.solo ? PALETTES + pick : pick);
     if (palette !== shownPalette) {
-      stage.dataset.palette = String(palette);
+      stage.dataset.palette = palette;
       shownPalette = palette;
     }
-    stage.classList.toggle("Invert", motion && frame.flash > INVERT_AT);
+    stage.classList.toggle("Invert", motion && flashes && frame.flash > INVERT_AT);
 
     // Tilt: a new angle on the first beat of each bar, level again on a drop.
     if (frame.event === "drop") {
@@ -598,8 +961,8 @@ onAnimationFrame((timestamp) => {
       cameraSwing = 0;
     } else if (frame.event === "downbeat" && bar >= 0) {
       const tilts = inGap ? GAP_TILTS : LINE_TILTS;
-      tiltTarget = tilts[bar % tilts.length];
-      cameraSwing = bar % 2 ? CAMERA_SWING : -CAMERA_SWING;
+      tiltTarget = tilts[bar % tilts.length] * strength;
+      cameraSwing = (bar % 2 ? CAMERA_SWING : -CAMERA_SWING) * strength;
     }
     if (inGap && frame.event) {
       nextGapLetter(stage);
@@ -628,12 +991,15 @@ onAnimationFrame((timestamp) => {
 
     const frameEl = stage.querySelector<HTMLElement>(".SL_TypoFrame")!;
     if (motion) {
-      frameEl.style.scale = (1 + frame.punch * TYPE_SCALE_PER_PUNCH).toFixed(4);
+      frameEl.style.scale = (1 + frame.punch * TYPE_SCALE_PER_PUNCH * strength).toFixed(4);
       frameEl.style.translate = `${(frame.shakeX * shake).toFixed(2)}px ${(frame.shakeY * shake).toFixed(2)}px`;
       frameEl.style.rotate = `${tilt.toFixed(2)}deg`;
       const depth = Math.round(Math.min(page.clientWidth, page.clientHeight) * CAMERA_DEPTH);
       const camera = `perspective(${depth}px) rotateX(${cameraX.toFixed(2)}deg) rotateY(${cameraY.toFixed(2)}deg)`;
-      for (const el of stage.querySelectorAll<HTMLElement>(".SL_TypoLine, .SL_Gap")) el.style.transform = camera;
+      for (const el of stage.querySelectorAll<HTMLElement>(".SL_TypoLine, .SL_Gap")) {
+        if (threeD) el.style.transform = camera;
+        else el.style.removeProperty("transform");
+      }
     } else {
       frameEl.style.removeProperty("scale");
       frameEl.style.removeProperty("translate");
@@ -645,11 +1011,12 @@ onAnimationFrame((timestamp) => {
 
   // No timed lyrics: the page stays, and the beat moves the whole of it.
   page.classList.remove("SL_TypoActive");
+  if ($pageBackgroundCovered.get()) $pageBackgroundCovered.set(false);
   box.querySelector(":scope > .SL_EditControls")?.remove();
   if (box.querySelector(":scope > .SL_TypoStage")) {
     box.querySelector(":scope > .SL_TypoStage")?.remove();
     shown = null;
-    shownPalette = -1;
+    shownPalette = "";
   }
   const flash = ensureFlash(page);
   if (!motion) {
@@ -658,14 +1025,34 @@ onAnimationFrame((timestamp) => {
     flash.style.removeProperty("opacity");
     return;
   }
-  box.style.scale = (PAGE_BASE_SCALE + frame.punch * PAGE_SCALE_PER_PUNCH).toFixed(4);
+  box.style.scale = (PAGE_BASE_SCALE + frame.punch * PAGE_SCALE_PER_PUNCH * strength).toFixed(4);
   box.style.translate = `${(frame.shakeX * shake).toFixed(2)}px ${(frame.shakeY * shake).toFixed(2)}px`;
-  if (frame.flash > 0.01) flash.style.opacity = (frame.flash * FLASH_OPACITY).toFixed(3);
+  if (flashes && frame.flash > 0.01) flash.style.opacity = (frame.flash * FLASH_OPACITY).toFixed(3);
   else flash.style.removeProperty("opacity");
 });
 
+/** Whether a key press is meant for a text field rather than the page. */
+const typing = (target: EventTarget | null) => {
+  const el = target as HTMLElement | null;
+  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+};
+
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && $editMode.get() && PageContainer?.classList.contains("SL_EditMode")) $editMode.set(false);
+  if (e.key === "Escape" && $editMode.get() && PageContainer?.classList.contains("SL_EditMode")) {
+    $editMode.set(false);
+    return;
+  }
+  // E toggles it, on the lyrics page (not the sidebar card), outside text fields.
+  if (
+    (e.key === "e" || e.key === "E") &&
+    !e.ctrlKey && !e.metaKey && !e.altKey &&
+    !typing(e.target) &&
+    PageContainer?.isConnected &&
+    !PageContainer.classList.contains("CardMode")
+  ) {
+    e.preventDefault();
+    ToggleEditMode();
+  }
 });
 
 /** Turns Edit Mode on or off. */
