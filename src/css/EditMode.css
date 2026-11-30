@@ -19,6 +19,7 @@
 
 #SpicyLyricsPage.SL_TypoActive .ViewControls,
 #SpicyLyricsPage.SL_TypoActive > .ContentBox > .SL_TypoStage,
+#SpicyLyricsPage.SL_TypoActive > .ContentBox > .SL_CustomStage,
 #SpicyLyricsPage.SL_TypoActive > .ContentBox > .SL_EditControls {
   visibility: visible;
 }
@@ -1610,4 +1611,20 @@
   #SpicyLyricsPage .SL_Adlib {
     transition: none;
   }
+}
+
+/* ─── Custom edit (CustomEdit/CustomEditPlayer.ts draws inside) ─────────────── */
+
+#SpicyLyricsPage .SL_CustomStage {
+  position: absolute;
+  inset: 0;
+  /* Under the NowBar (10), like the typography stage. */
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* The page's custom font rule reaches every element; the edit's own fonts win here. */
+#SpicyLyricsPage.SL_CustomFont .SL_CustomStage .CE_Clip,
+#SpicyLyricsPage.SL_CustomFont .SL_CustomStage .CE_Clip * {
+  font-family: var(--ce-font) !important;
 }

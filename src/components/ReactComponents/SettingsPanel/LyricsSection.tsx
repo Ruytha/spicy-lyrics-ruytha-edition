@@ -6,6 +6,7 @@ import {
   $edit3D,
   $editFlashes,
   $editIcons,
+  $editCustom,
   $editIntensity,
   $neteaseLyrics,
   $qqLyrics,
@@ -444,6 +445,14 @@ const groups: GroupDef[] = [
           "A picture word in each line (heart, moon, fire...) gets an icon behind it, looked up in the Iconify library. Only that word is sent. Off makes no lookups.",
         keywords: "edit mode icons iconify lookup privacy picture",
         Control: ({ label }) => <Toggle label={label} checked={useStore($editIcons)} onChange={(v) => $editIcons.set(v)} />,
+      },
+      {
+        id: "editCustom",
+        label: "Custom Edits",
+        description:
+          "Songs with a hand-made edit on ruytha.dev play it in Edit Mode, in place of the automatic one. Only the song's Spotify id is sent. Off always uses the automatic edit.",
+        keywords: "edit mode custom edits handmade ruytha keyframes",
+        Control: ({ label }) => <Toggle label={label} checked={useStore($editCustom)} onChange={(v) => $editCustom.set(v)} />,
       },
     ],
   },

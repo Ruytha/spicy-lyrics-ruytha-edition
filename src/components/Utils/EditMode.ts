@@ -12,6 +12,9 @@
 // on the whole frame instead. Reduced motion keeps the type and drops what moves or
 // flashes. Esc or E turns it off, as does the button.
 //
+// A song with a hand-made edit on ruytha.dev (CustomEdit/) plays that instead, drawn by
+// CustomEditPlayer from the song's position, with the same controls bar over it.
+//
 // The options (in the player bar's menu, and under Settings → Lyrics → Edit Mode) scale
 // how hard it moves, and turn the drop's flip, the 3D and the icon lookups off.
 import { toast } from "sonner";
@@ -21,6 +24,7 @@ import { getDynamicAudioAnalysis } from "../../utils/audioAnalysis.ts";
 import {
   $currentLyricsData,
   $edit3D,
+  $editCustom,
   $editFlashes,
   $editIcons,
   $editIntensity,
@@ -34,6 +38,8 @@ import ArtistVisuals from "../DynamicBG/ArtistVisuals/Main.ts";
 import { AttachCanvasMedia, GetPlayingCanvasInfo, LoadCanvasMedia, type CanvasMedia } from "../DynamicBG/CanvasVideo.ts";
 import { SpotifyPlayer } from "../Global/SpotifyPlayer.ts";
 import { PageContainer } from "../Pages/PageView.ts";
+import { CustomEditPlayer, type CustomEdit } from "./CustomEdit/CustomEditPlayer.ts";
+import { CustomEditFor } from "./CustomEdit/CustomEdits.ts";
 import { EditDirector } from "./EditDirector.ts";
 import { CoverPalettes, CoverUrl, IconFor, PickKeyword, type CoverPalette } from "./EditAssets.ts";
 import { EditLinesFrom, LineIndexAt, PlanLine, PlanScene, PlanSoloRows, type EditLine } from "./EditTypography.ts";
@@ -829,7 +835,38 @@ function revealWords(time: number) {
   shown.rows[0]?.parentElement?.style.setProperty("--rows", String(Math.max(1, height)));
 }
 
+// ─── Custom edits ────────────────────────────────────────────────────────────
+
+let customPlayer: CustomEditPlayer | null = null;
+let customEdit: CustomEdit | null = null;
+
+/** The stage playing a custom edit, built on first use and given the edit when it changes. */
+function ensureCustomStage(box: HTMLElement, edit: CustomEdit): CustomEditPlayer {
+  let stage = box.querySelector<HTMLElement>(":scope > .SL_CustomStage");
+  if (!stage || !customPlayer || !stage.contains(customPlayer.host)) {
+    removeCustomStage(box);
+    stage = box.ownerDocument.createElement("div");
+    stage.className = "SL_CustomStage";
+    box.prepend(stage);
+    customPlayer = new CustomEditPlayer(stage);
+    customEdit = null;
+  }
+  if (customEdit !== edit) {
+    customPlayer.load(edit);
+    customEdit = edit;
+  }
+  return customPlayer;
+}
+
+function removeCustomStage(box: HTMLElement | null | undefined) {
+  box?.querySelector(":scope > .SL_CustomStage")?.remove();
+  customPlayer?.destroy();
+  customPlayer = null;
+  customEdit = null;
+}
+
 function clearStage(page: HTMLElement | null) {
+  removeCustomStage(page?.querySelector<HTMLElement>(":scope > .ContentBox"));
   page?.querySelector(":scope > .ContentBox > .SL_TypoStage")?.remove();
   page?.querySelector(":scope > .ContentBox > .SL_EditControls")?.remove();
   page?.querySelector(":scope > .SL_EditFlash")?.remove();
@@ -893,6 +930,30 @@ onAnimationFrame((timestamp) => {
   const threeD = $edit3D.get() && motion;
   const shake = Math.min(page.clientWidth, page.clientHeight) * SHAKE_SHARE * strength;
   const lines = lyrics.uri === uri ? lyrics.lines : null;
+
+  // A hand-made edit for this song plays instead of the automatic one.
+  const custom = $editCustom.get() ? CustomEditFor(SpotifyPlayer.GetId()) : null;
+  if (custom) {
+    page.classList.add("SL_TypoActive");
+    if (!$pageBackgroundCovered.get()) $pageBackgroundCovered.set(true);
+    page.querySelector(":scope > .SL_EditFlash")?.remove();
+    box.style.removeProperty("scale");
+    box.style.removeProperty("translate");
+    if (box.querySelector(":scope > .SL_TypoStage")) {
+      box.querySelector(":scope > .SL_TypoStage")?.remove();
+      detachGapCanvas?.();
+      detachGapCanvas = null;
+      gapScene = null;
+      shown = null;
+      shownPalette = "";
+    }
+    const player = ensureCustomStage(box, custom);
+    updateControls(ensureControls(box), timestamp);
+    player.noFlashes = !flashes || !motion;
+    player.render(SpotifyPlayer.GetPosition());
+    return;
+  }
+  if (customPlayer) removeCustomStage(box);
 
   if (lines) {
     page.classList.add("SL_TypoActive");

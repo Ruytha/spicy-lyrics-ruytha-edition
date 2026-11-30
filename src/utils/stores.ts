@@ -243,6 +243,8 @@ export const $editIntensity = persistAtom<EditIntensity>("editIntensity", "norma
 export const $editFlashes = persistAtom<boolean>("editFlashes", true);
 export const $edit3D = persistAtom<boolean>("edit3D", true);
 export const $editIcons = persistAtom<boolean>("editIcons", true);
+// Plays a hand-made edit from ruytha.dev in place of the automatic one, when the song has one.
+export const $editCustom = persistAtom<boolean>("editCustom", true);
 // Edit Mode's stage covers the whole lyrics page, so its background needn't draw (not saved).
 export const $pageBackgroundCovered = atom<boolean>(false);
 // A song with no lyrics shows the cover the way Cover Only does, instead of the notice.
