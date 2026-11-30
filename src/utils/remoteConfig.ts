@@ -294,7 +294,11 @@ export function sanitizeRemoteConfig(data: unknown, issues?: string[], notes?: s
     const incoming = isPlainObject(source[group]) ? source[group] : {};
     const out: Record<string, unknown> = {};
 
-    if (!isPlainObject(source[group])) issues?.push(`${group}: group missing, using defaults`);
+    if (!isPlainObject(source[group])) {
+      // A group made only of keys this build reads and the server doesn't serve is expected to be absent.
+      const localOnly = Object.keys(defaults).every((key) => LOCAL_ONLY_KEYS.has(`${group}.${key}`));
+      (localOnly ? notes : issues)?.push(`${group}: group missing, using defaults`);
+    }
     for (const key of Object.keys(incoming)) {
       if (!Object.hasOwn(defaults, key)) issues?.push(`${group}.${key}: unknown key, ignored`);
     }

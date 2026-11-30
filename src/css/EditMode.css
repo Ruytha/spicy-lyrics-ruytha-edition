@@ -454,8 +454,8 @@
 }
 
 #SpicyLyricsPage .SL_TypoStage[data-scene="solo"] .SL_TypoRow {
-  /* Short words fill the screen, a little past its edges. */
-  font-size: min(calc(96cqw / (var(--chars) * 0.56)), 56cqh);
+  /* Short words fill the screen; long ones keep clear of its edges, even turned in 3D. */
+  font-size: min(calc(90cqw / (var(--chars) * 0.56)), 56cqh);
   line-height: 1;
 }
 
@@ -1315,9 +1315,9 @@
 /* The subtitle: a line-synced line's romanization and the translation, at the bottom. */
 #SpicyLyricsPage .SL_TypoSub {
   position: absolute;
-  left: 8cqw;
-  right: 8cqw;
-  bottom: 15cqh;
+  left: 15cqw;
+  right: 15cqw;
+  bottom: 14cqh;
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -1356,11 +1356,11 @@
 }
 
 #SpicyLyricsPage .SL_TypoStage .SL_TypoSub > .Roma {
-  font-size: 3.6cqh;
+  font-size: 2.9cqh;
 }
 
 #SpicyLyricsPage .SL_TypoStage .SL_TypoSub > .Trans {
-  font-size: 3cqh;
+  font-size: 2.4cqh;
   font-style: italic;
 }
 
@@ -1371,11 +1371,12 @@
 
 /* ─── Gap scenes: Canvas and artist ───────────────────────────────────────── */
 
+/* The full-screen scenes reach past the edges, so the 3D camera's turn never shows one. */
 #SpicyLyricsPage .SL_GapCanvas {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -14%;
+  width: 128%;
+  height: 128%;
   object-fit: cover;
   filter: saturate(1.2) contrast(1.05);
 }
@@ -1388,7 +1389,7 @@
 
 #SpicyLyricsPage .SL_GapArtist {
   position: absolute;
-  inset: 0;
+  inset: -14%;
   overflow: hidden;
   background: var(--accent);
 }
@@ -1431,15 +1432,17 @@
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
-  color: var(--bg);
+  color: var(--fg);
+  text-shadow: 0 0.03em 0.25em rgba(0, 0, 0, 0.45);
 }
 
 /* The outlined copy above it, offset, in the background's colour. */
 #SpicyLyricsPage .SL_TypoStage .SL_GapArtistName.Outline {
   bottom: calc(8cqh + 18cqh);
   color: transparent;
-  -webkit-text-stroke: 0.3cqh var(--bg);
-  opacity: 0.8;
+  -webkit-text-stroke: 0.3cqh var(--fg);
+  text-shadow: none;
+  opacity: 0.7;
 }
 
 /* ─── Options menu and recording ──────────────────────────────────────────── */

@@ -79,6 +79,8 @@ const ECHO_HOLD = 0.8;
 type Syllable = {
   Text?: string;
   TransliteratedText?: string;
+  /** Set (to false) where the romanization ends a word the script runs on. */
+  TransliteratedIsPartOfWord?: boolean;
   IsPartOfWord?: boolean;
   StartTime?: number;
   EndTime?: number;
@@ -99,7 +101,10 @@ function wordsFromSyllables(syllables: Syllable[]): EditWord[] {
   for (const s of syllables) {
     const text = (s.Text ?? "").trim();
     if (!finite(s.StartTime) || !finite(s.EndTime)) continue;
-    const roman = typeof s.TransliteratedText === "string" ? s.TransliteratedText.trim() : text;
+    // Spaces where the romanization ends a word the script itself runs on (Japanese, say).
+    const roman =
+      (typeof s.TransliteratedText === "string" ? s.TransliteratedText.trim() : text) +
+      (s.TransliteratedIsPartOfWord === false ? " " : "");
     if (current && text) {
       current.text += text;
       current.roman += roman;
@@ -115,6 +120,17 @@ function wordsFromSyllables(syllables: Syllable[]): EditWord[] {
 
 const text = (value: unknown): string | undefined =>
   typeof value === "string" && value.trim() ? value.trim() : undefined;
+
+/** A wide character (Chinese, Japanese, Korean, full-width forms) set about this much wider than a Latin letter. */
+const WIDE_CHAR = 1.8;
+const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}＀-￯　-〿]/u;
+
+/** How wide a word sets, in Latin letters: what sizes a row so it fits the screen. */
+export function VisualLength(text: string): number {
+  let length = 0;
+  for (const ch of text) length += WIDE.test(ch) ? WIDE_CHAR : 1;
+  return Math.round(length * 10) / 10;
+}
 
 /** Splits text into words; scripts written without spaces split by the browser's word rules. */
 export function SplitWords(text: string): string[] {
@@ -255,12 +271,12 @@ export function PlanLine(line: EditLine, index: number): PlannedRow[] {
     const planned: PlannedWord = { ...word, style, rotate, enter };
     // Boxed, echoing and shouted words stand on a row of their own.
     const alone = style === "box" || style === "echo" || style === "shout";
-    if (!row || alone || row.chars + word.text.length > ROW_CHARS) {
+    if (!row || alone || row.chars + VisualLength(word.text) > ROW_CHARS) {
       row = { words: [], chars: 0 };
       rows.push(row);
     }
     row.words.push(planned);
-    row.chars += word.text.length + (row.words.length > 1 ? 1 : 0);
+    row.chars += VisualLength(word.text) + (row.words.length > 1 ? 1 : 0);
     if (alone) row = null;
   });
   return rows;
@@ -303,6 +319,6 @@ export function PlanSoloRows(line: EditLine, index: number): PlannedRow[] {
     const roll = random();
     const style: WordStyle = roll < 0.18 ? "letters" : roll < 0.32 ? "outline" : "plain";
     const enter: Entrance = random() < 0.5 ? "fly" : "slam";
-    return { words: [{ ...word, style, enter, rotate: Math.round((random() * 2 - 1) * 10) }], chars: word.text.length };
+    return { words: [{ ...word, style, enter, rotate: Math.round((random() * 2 - 1) * 10) }], chars: VisualLength(word.text) };
   });
 }

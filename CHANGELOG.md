@@ -6,6 +6,29 @@ works the same as upstream [Spicy Lyrics](https://github.com/Spikerko/spicy-lyri
 Installed copies update on their own the next time Spotify starts, and the first start
 after an update shows what's new.
 
+## 2026-11-30: Edit Mode, expanded
+
+### Added
+
+- **Edit Mode options.** A menu on Edit Mode's player bar (and Settings → Lyrics →
+  Edit Mode) sets the intensity (Chill, Normal or Wild) and turns the flash on drops, the
+  3D and the icon lookups on or off. Press E to toggle Edit Mode on the lyrics page.
+- **Cuts between lines.** Each new line comes in with a wipe, a whip pan, a glitch or a
+  zoom-through.
+- **Colours from the cover.** Two colour sets taken from the song's cover join the
+  rotation, so every song looks a little different.
+- **Ad-libs.** Background vocals pop in round the edges on their own timing.
+- **Romanization and translations.** With Romanization on, each word shows its
+  romanization under it; with translations on, the line's translation shows at the bottom.
+  Japanese, Chinese and Korean lines are sized to fit.
+- **More gap scenes.** The song's Canvas video and the artist's photo can fill the gaps.
+- **Record a clip.** The menu records up to 30 seconds of the window as a video file
+  (no sound). Spotify asks which window to share each time.
+
+### Changed
+
+- The background behind Edit Mode stops while it's covered, which saves GPU.
+
 ## 2026-11-29: Edit Mode
 
 ### Added

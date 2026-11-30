@@ -322,6 +322,8 @@ async function toggleRecording() {
     toast.error("Recording isn't available", { description: "This version of Spotify can't capture its window." });
     return;
   }
+  // The capture asks which window to record in a window of its own.
+  const asking = toast("Choose what to record", { description: "Pick Spotify in the window that opened.", duration: 15000 });
   let stream: MediaStream;
   try {
     stream = await devices.getDisplayMedia({
@@ -331,9 +333,11 @@ async function toggleRecording() {
       selfBrowserSurface: "include",
     });
   } catch {
+    toast.dismiss(asking);
     toast("Recording cancelled");
     return;
   }
+  toast.dismiss(asking);
   const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
   const chunks: Blob[] = [];
   const active = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: CLIP_BITRATE });

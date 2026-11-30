@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import { EditLinesFrom, LineIndexAt, PlanLine, PlanScene, PlanSoloRows, SplitWords } from "../src/components/Utils/EditTypography.ts";
+import { EditLinesFrom, LineIndexAt, PlanLine, PlanScene, PlanSoloRows, SplitWords, VisualLength } from "../src/components/Utils/EditTypography.ts";
 
 const syl = (Text: string, StartTime: number, EndTime: number, IsPartOfWord = false) => ({
   Text,
@@ -160,5 +160,12 @@ describe("EditLinesFrom extras", () => {
       Content: [{ Type: "Vocal", Text: "愛してる", TransliteratedText: "aishiteru", StartTime: 0, EndTime: 2 }],
     })!;
     expect(line.romaji).toBe("aishiteru");
+  });
+});
+
+describe("VisualLength", () => {
+  test("counts wide characters wider than Latin letters", () => {
+    expect(VisualLength("luck")).toBe(4);
+    expect(VisualLength("心泣かせ")).toBe(7.2);
   });
 });
