@@ -6,10 +6,15 @@ works the same as upstream [Spicy Lyrics](https://github.com/Spikerko/spicy-lyri
 Installed copies update on their own the next time Spotify starts, and the first start
 after an update shows what's new.
 
-## 2026-11-30: Edit Mode, expanded
+## 2026-12-02: Edit Mode, expanded, and custom edits
 
 ### Added
 
+- **Custom edits.** Some songs now have a hand-made edit, and Edit Mode plays it in place
+  of the automatic one: animated text, effects, backgrounds and camera moves timed to the
+  song. New edits show up within a few minutes, without restarting Spotify. Turn them off
+  in Settings → Lyrics → Edit Mode → Custom Edits; turning off the flash on drops also
+  drops an edit's flashes.
 - **Edit Mode options.** A menu on Edit Mode's player bar (and Settings → Lyrics →
   Edit Mode) sets the intensity (Chill, Normal or Wild) and turns the flash on drops, the
   3D and the icon lookups on or off. Press E to toggle Edit Mode on the lyrics page.
@@ -28,6 +33,13 @@ after an update shows what's new.
 ### Changed
 
 - The background behind Edit Mode stops while it's covered, which saves GPU.
+
+### Fixed
+
+- Snow now falls over the AMLL background too, not only Dynamic.
+- Japanese, Chinese and Korean lines are sized properly in Edit Mode, and lines keep clear
+  of the screen's edges.
+- The Canvas and artist scenes no longer show their edges when the camera turns.
 
 ## 2026-11-29: Edit Mode
 
