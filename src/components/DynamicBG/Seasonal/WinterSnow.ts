@@ -5,7 +5,7 @@ import Fullscreen from "../../Utils/Fullscreen.ts";
 import { onAnimationFrame } from "../../../utils/AnimationFrameLoop.ts";
 import { $backgroundStyle, $showNpvDynamicBg } from "../../../utils/stores.ts";
 import type { AudioAnalysisData, TimeInterval } from "../BackgroundAnimationController.ts";
-import { getAudioAnalysisForTrack, getBackgroundStyle } from "../dynamicBackground.ts";
+import { getAudioAnalysisForTrack } from "../dynamicBackground.ts";
 import { $winterAnswers, IsOnWinterList } from "./WinterTracks.ts";
 import {
   $winterAvailable,
@@ -15,6 +15,7 @@ import {
   $snowReactsToMusic,
   $snowWhen,
   getSnowWhen,
+  SnowsOnBackground,
 } from "./WinterSnowSettings.tsx";
 
 const WINTER_KEYWORDS = new RegExp(
@@ -661,7 +662,7 @@ const layers = () => [pageLayer, npvLayer].filter((l): l is SnowLayer => l !== n
 
 function pageHost(): HTMLElement | null {
   if (!PageContainer || PageContainer.classList.contains("CardMode")) return null;
-  if (getBackgroundStyle() !== "dynamic" && !$snowAlways.get()) return null;
+  if (!SnowsOnBackground() && !$snowAlways.get()) return null;
   return PageContainer.querySelector<HTMLElement>(".ContentBox");
 }
 

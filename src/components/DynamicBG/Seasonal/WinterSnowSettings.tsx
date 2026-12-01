@@ -45,16 +45,22 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const $reducedMotion = atom(reducedMotion.matches);
 reducedMotion.addEventListener("change", (event) => $reducedMotion.set(event.matches));
 
+/** The moving backgrounds (Dynamic and AMLL) snow by default; the still ones only with Always Show Snow. */
+export const SnowsOnBackground = (): boolean => {
+  const style = getBackgroundStyle();
+  return style === "dynamic" || style === "amll";
+};
+
 const useSnowAlwaysNeeded = () => {
   useStore($backgroundStyle);
   const reduced = useStore($reducedMotion);
-  return getBackgroundStyle() !== "dynamic" || reduced;
+  return !SnowsOnBackground() || reduced;
 };
 
 const useSnowAlwaysDisabled = () => {
   const off = useWinterDisabled();
   const needed = useSnowAlwaysNeeded();
-  return off || (!needed && "Not needed: snow already shows with the Animated background and without reduced motion.");
+  return off || (!needed && "Not needed: snow already shows with the Dynamic and AMLL backgrounds and without reduced motion.");
 };
 
 const group: GroupDef = {
@@ -129,7 +135,7 @@ const group: GroupDef = {
       id: "winterSnowAlways",
       label: "Always Show Snow",
       description:
-        "Snow on the lyrics page whatever the background style, even when your system asks for reduced motion. Off, it only falls over the Animated background and stops for reduced motion.",
+        "Snow on the lyrics page whatever the background style, even when your system asks for reduced motion. Off, it only falls over the Dynamic and AMLL backgrounds and stops for reduced motion.",
       keywords: "winter snow always background static reduced motion accessibility",
       useDisabled: useSnowAlwaysDisabled,
       Control: ({ disabled, label }) => {
