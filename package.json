@@ -7,7 +7,8 @@
     "build": "spicetify-creator build",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
-    "fmt": "oxfmt"
+    "fmt": "oxfmt",
+    "test": "bun test tests"
   },
   "dependencies": {
     "@applemusic-like-lyrics/core": "0.6.0",
@@ -37,6 +38,7 @@
     "@types/bun": "latest",
     "@types/d3-ease": "^3.0.2",
     "@types/semver": "^7.7.1",
+    "kuromoji": "0.1.2",
     "oxfmt": "^0.41.0",
     "oxlint": "^1.67.0"
   },

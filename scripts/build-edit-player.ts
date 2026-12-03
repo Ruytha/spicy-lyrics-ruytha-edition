@@ -1,3 +1,4 @@
+/// <reference types="bun" />
 // Builds the custom edit player (src/components/Utils/CustomEdit/CustomEditPlayer.ts) as a
 // plain browser module for the web editor, which has no build step of its own.
 //   bun scripts/build-edit-player.ts <output file>
