@@ -6,9 +6,14 @@ works the same as upstream [Spicy Lyrics](https://github.com/Spikerko/spicy-lyri
 Installed copies update on their own the next time Spotify starts, and the first start
 after an update shows what's new.
 
-## 2026-12-06: Cover Bleed
+## 2026-12-06: Cover Bleed and moving covers on the stage
 
 ### Added
+
+- **Moving covers on the stage.** When a song has no Spotify Canvas but its album has an
+  animated cover, the cover's tall version fills the Now Bar side of the screen the way a
+  Canvas does, with the title and artist at the bottom. Needs Canvas Stage on. Turn it off in
+  Settings → Experiments → Moving Cover on the Stage to keep the cover in its square.
 
 - **Cover Bleed.** When a cover's outer edge is one flat colour, that colour fills the
   cover's side of the lyrics page so the cover blends into it, and a darker shade of it sits

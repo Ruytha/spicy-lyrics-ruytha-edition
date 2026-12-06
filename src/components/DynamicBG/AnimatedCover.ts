@@ -4,8 +4,10 @@
 // api/motion-cover.js). The album is matched by its barcode (from Spotify's album
 // metadata), falling back to its name. A quick check runs first, so only albums that
 // have a cover show the loading shimmer while it converts. Albums without one keep the
-// still cover. Canvas Stage, when it shows, already fills the cover's side, so this waits.
+// still cover. Canvas Stage, when it shows, already fills the cover's side, so this waits,
+// and when the stage is about to play the cover's tall version (LoadStageCover) it waits too.
 import { onAnimationFrame } from "../../utils/AnimationFrameLoop.ts";
+import { onExperimentChange } from "../../utils/experiments.ts";
 import { $animatedCovers, $backgroundStyle, $coverMotionBackground } from "../../utils/stores.ts";
 import Logger from "../../utils/Logger.ts";
 import Global from "../Global/Global.ts";
@@ -93,12 +95,49 @@ function listenerCountry(): Promise<string> {
   return country;
 }
 
-async function motionUrl(album: Album, check: boolean): Promise<string> {
+async function motionUrl(album: Album, check: boolean, tall = false): Promise<string> {
   const params = new URLSearchParams({ artist: album.artist, album: album.name, country: await listenerCountry() });
   const upc = await albumUpc(album.uri);
   if (upc) params.set("upc", upc);
   if (check) params.set("check", "1");
+  // The tall (3:4) version, for the full-height stage; the square one when the album has none.
+  if (tall) params.set("shape", "tall");
   return `${MOTION_API}?${params}`;
+}
+
+// Per album: a blob URL of the cover's tall version, or null. Kept for the session.
+const tallCache = new Map<string, Promise<string | null>>();
+
+/**
+ * The playing album's animated cover in its tall version, for Canvas Stage, with the key it
+ * is cached under. Null when the album has none, the setting is off, or it fails to load.
+ */
+export function LoadStageCover(): { key: string; src: Promise<string | null> } | null {
+  const album = $animatedCovers.get() ? playingAlbum() : null;
+  if (!album) return null;
+  let request = tallCache.get(album.key);
+  if (!request) {
+    request = (async () => {
+      if (!(await PlayingAlbumHasAnimatedCover())) return null;
+      const res = await fetch(await motionUrl(album, false, true), { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return URL.createObjectURL(await res.blob());
+    })().catch((err) => {
+      coverLogger.warn("Tall animated cover failed", album.artist, album.name, err);
+      tallCache.delete(album.key);
+      return null;
+    });
+    tallCache.set(album.key, request);
+  }
+  return { key: album.key, src: request };
+}
+
+let stageWantsCover: () => boolean = () => false;
+
+/** Registered by Canvas Stage: true while it would play the cover's tall version itself. */
+export function SetStageWantsCover(predicate: () => boolean) {
+  stageWantsCover = predicate;
 }
 
 /**
@@ -234,7 +273,7 @@ async function Refresh() {
   const gen = ++generation;
   watchPage();
   const container = coverContainer();
-  const album = $animatedCovers.get() && container && !stageShowing() ? playingAlbum() : null;
+  const album = $animatedCovers.get() && container && !stageShowing() && !stageWantsCover() ? playingAlbum() : null;
   if (!album || !container) {
     if (video) {
       video.classList.remove("Visible");
@@ -294,6 +333,11 @@ async function Refresh() {
 
 const refreshSoon = () => setTimeout(() => void Refresh(), 0);
 
+/** Lets the cover square take over again when the stage gave up on the tall version. */
+export function RefreshAnimatedCover() {
+  refreshSoon();
+}
+
 Global.Event.listen("page:open", refreshSoon);
 Global.Event.listen("page:destroy", () => {
   generation++;
@@ -311,6 +355,9 @@ Global.Event.listen("nowbar:open", refreshSoon);
 Global.Event.listen("compact-mode:enable", refreshSoon);
 Global.Event.listen("compact-mode:disable", refreshSoon);
 $animatedCovers.listen(refreshSoon);
+onExperimentChange((experiment) => {
+  if (experiment.id === "movingCoverStage") refreshSoon();
+});
 $coverMotionBackground.listen(() => syncAmbient());
 $backgroundStyle.listen(() => setTimeout(syncAmbient, 0));
 

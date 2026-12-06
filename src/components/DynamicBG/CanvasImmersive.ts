@@ -19,8 +19,14 @@ import { IsCompactMode } from "../Utils/CompactMode.ts";
 import { SetSideSwapTransition } from "../Utils/NowBar.ts";
 import { getBackgroundStyle, PAGE_BACKGROUND_KEY, SetKawarpSuspended } from "./dynamicBackground.ts";
 import { AMLLBackgroundMap } from "./AMLLBackground.ts";
-import { OnAnimatedCoverUnavailable, PlayingAlbumHasAnimatedCover } from "./AnimatedCover.ts";
-import { AttachCanvasMedia, GetPlayingCanvasInfo, LoadCanvasMedia, type CanvasInfo } from "./CanvasVideo.ts";
+import {
+  LoadStageCover,
+  OnAnimatedCoverUnavailable,
+  PlayingAlbumHasAnimatedCover,
+  RefreshAnimatedCover,
+  SetStageWantsCover,
+} from "./AnimatedCover.ts";
+import { AttachCanvasMedia, GetCanvasInfo, GetPlayingCanvasInfo, LoadCanvasMedia, type CanvasInfo } from "./CanvasVideo.ts";
 import { DecideArtworkPlacement, NeedsMotionVerdict, type MotionVerdict, type Placement } from "./ArtworkPlacement.ts";
 import {
   ForgetArtworkUrl,
@@ -151,7 +157,30 @@ function armHold() {
 
 type StageSource =
   | { kind: "canvas"; key: string; info: CanvasInfo }
-  | { kind: "motion"; key: string; upc: string };
+  | { kind: "motion"; key: string; upc: string }
+  | { kind: "cover"; key: string; src: Promise<string | null> };
+
+// Albums whose tall animated cover failed on the stage; the cover square gets them back.
+const failedCovers = new Set<string>();
+
+/**
+ * Moving Cover on the Stage: with no Canvas (or Prefer the Animated Cover on), the album's
+ * animated cover plays on the stage in its tall version. Motion artwork, when it is on,
+ * already decides the stage, so this only applies with it off.
+ */
+function wantsStageCover(source: StageSource | null): boolean {
+  if (!isExperimentEnabled("movingCoverStage") || !$animatedCovers.get() || !mount || !isEligible()) return false;
+  if (IsMotionArtworkEnabled()) return false;
+  if (source?.kind === "motion") return false;
+  if (source?.kind === "canvas" && !$preferAnimatedCover.get()) return false;
+  return true;
+}
+
+function stageCoverSource(): StageSource | null {
+  const cover = LoadStageCover();
+  if (!cover || failedCovers.has(cover.key)) return null;
+  return { kind: "cover", key: `cover:${cover.key}`, src: cover.src };
+}
 
 function stageSource(placement: Placement): StageSource | null {
   if (placement.stage === "canvas") {
@@ -687,7 +716,21 @@ async function Refresh(isRetry = false) {
     return;
   }
   clearHoldTimer();
-  const source = stageSource(placement);
+  let source = stageSource(placement);
+  if (wantsStageCover(source)) {
+    // The playing track's metadata can lack its Canvas for a moment after a song change, so the
+    // Canvas is asked for directly before the cover takes the stage.
+    const uri = playingTrackUri();
+    const canvas = !source && uri ? await GetCanvasInfo(uri) : null;
+    if (gen !== generation || !mount) return;
+    if (canvas && !$preferAnimatedCover.get()) {
+      source = { kind: "canvas", key: `canvas:${canvas.fileId}`, info: canvas };
+    } else {
+      const cover = stageCoverSource();
+      if (cover && (await PlayingAlbumHasAnimatedCover())) source = cover;
+      if (gen !== generation || !mount) return;
+    }
+  }
   if (!source) {
     deactivate();
     return;
@@ -738,6 +781,25 @@ async function Refresh(isRetry = false) {
     if (media.type === "VIDEO_LOOPING_RANDOM" && media.durationMs > 0) {
       next.video.currentTime = Math.random() * (media.durationMs / 1000);
     }
+  } else if (source.kind === "cover") {
+    const src = await source.src;
+    if (gen !== generation || mount !== m) return;
+    if (!src) {
+      // No tall cover after all: the cover square (or the Canvas) takes over.
+      failedCovers.add(source.key.slice("cover:".length));
+      if (gen === generation) void Refresh();
+      RefreshAnimatedCover();
+      return;
+    }
+    releaseLayer(next);
+    const video = next.video;
+    video.src = src;
+    // The blob stays cached for the album, so detaching only clears the element.
+    detach = () => {
+      if (video.src !== src) return;
+      video.removeAttribute("src");
+      video.load();
+    };
   } else {
     releaseLayer(next);
     detach = await attachMotion(next.video, source.upc, gen);
@@ -814,7 +876,14 @@ Global.Event.listen("compact-mode:disable", () => void Refresh());
 Global.Event.listen("nowbar:open", () => void Refresh());
 Global.Event.listen("nowbar:close", () => void Refresh());
 onExperimentChange((experiment) => {
-  if (experiment.id === "canvasImmersive") void Refresh();
+  if (experiment.id === "canvasImmersive" || experiment.id === "movingCoverStage") void Refresh();
+});
+// The cover square holds off while the stage would play the tall version itself.
+SetStageWantsCover(() => {
+  if (!wantsStageCover(null)) return false;
+  const cover = LoadStageCover();
+  if (!cover || failedCovers.has(cover.key)) return false;
+  return !GetPlayingCanvasInfo() || $preferAnimatedCover.get();
 });
 $backgroundStyle.listen(() => void Refresh());
 $preferAnimatedCover.listen(() => void Refresh());
