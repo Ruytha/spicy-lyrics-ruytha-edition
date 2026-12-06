@@ -16,6 +16,7 @@ import {
   $snowWhen,
   getSnowWhen,
   SnowsOnBackground,
+  $winterEverySong,
 } from "./WinterSnowSettings.tsx";
 
 const WINTER_KEYWORDS = new RegExp(
@@ -36,6 +37,7 @@ const WINTER_KEYWORDS = new RegExp(
 
 export function IsWinterTrack(): boolean {
   if (SpotifyPlayer.GetContentType() === "episode") return false;
+  if ($winterEverySong.get()) return true;
   const id = SpotifyPlayer.GetId();
   if (id && IsOnWinterList(id)) return true;
   const text = `${SpotifyPlayer.GetName() ?? ""}\n${SpotifyPlayer.GetAlbumName() ?? ""}`;
@@ -758,6 +760,7 @@ $backgroundStyle.listen(UpdateWinterSnow);
 $showNpvDynamicBg.listen(UpdateWinterSnow);
 $winterAvailable.listen(UpdateWinterSnow);
 $snowWhen.listen(UpdateWinterSnow);
+$winterEverySong.listen(UpdateWinterSnow);
 // The answer can arrive after the song started, with its lyrics.
 $winterAnswers.listen(UpdateWinterSnow);
 $snowAlways.listen(UpdateWinterSnow);

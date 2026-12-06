@@ -2,7 +2,7 @@ import Global from "../../Global/Global.ts";
 import { PageContainer } from "../../Pages/PageView.ts";
 import { IsWinterTrack } from "./WinterSnow.ts";
 import { $winterAnswers } from "./WinterTracks.ts";
-import { $winterAvailable, $frostedLyrics, $snowWhen, getSnowWhen } from "./WinterSnowSettings.tsx";
+import { $winterAvailable, $frostedLyrics, $snowWhen, $winterEverySong, getSnowWhen } from "./WinterSnowSettings.tsx";
 
 export function UpdateWinterPage() {
   if (!PageContainer) return;
@@ -40,4 +40,5 @@ Global.Event.listen("playback:songchange", UpdateWinterPage);
 $frostedLyrics.listen(UpdateWinterPage);
 $winterAvailable.listen(UpdateWinterPage);
 $snowWhen.listen(UpdateWinterPage);
+$winterEverySong.listen(UpdateWinterPage);
 $winterAnswers.listen(UpdateWinterPage);

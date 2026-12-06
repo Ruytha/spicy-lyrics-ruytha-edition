@@ -18,6 +18,8 @@ export const $frostedLyrics = persistAtom<boolean>("winterFrostedLyrics", true);
 export type SnowWhen = "winter" | "all" | "none";
 const SNOW_WHEN: readonly SnowWhen[] = ["winter", "all", "none"];
 export const $snowWhen = persistAtom<SnowWhen>("winterSnowWhen", "winter");
+/** Treats every song as a winter song, so the whole theme (snow and frosted lyrics) shows on all of them. */
+export const $winterEverySong = persistAtom<boolean>("winterEverySong", false);
 
 const $remoteOn = atom(getRemoteConfig().pebbles.enabled);
 onRemoteConfigChange((config) => $remoteOn.set(config.pebbles.enabled));
@@ -66,6 +68,22 @@ const useSnowAlwaysDisabled = () => {
 const group: GroupDef = {
   title: "Snow",
   settings: [
+    {
+      id: "winterEverySong",
+      label: "Christmas Theme on Every Song",
+      description:
+        "Treats every song as a winter song, so the snow and the frosted lyrics show on all of them. Off, they only show on winter and Christmas songs.",
+      keywords: "winter christmas theme every all songs always holiday frost snow",
+      useDisabled: useWinterDisabled,
+      Control: ({ disabled, label }) => (
+        <Toggle
+          label={label}
+          checked={useToggle($winterEverySong)}
+          onChange={(v) => $winterEverySong.set(v)}
+          disabled={disabled}
+        />
+      ),
+    },
     {
       id: "winterSnowWhen",
       label: "When to Snow",

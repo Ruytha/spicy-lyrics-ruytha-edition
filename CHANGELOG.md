@@ -6,6 +6,13 @@ works the same as upstream [Spicy Lyrics](https://github.com/Spikerko/spicy-lyri
 Installed copies update on their own the next time Spotify starts, and the first start
 after an update shows what's new.
 
+## 2026-12-06: Christmas theme on every song
+
+### Added
+
+- **Christmas theme on every song.** A new toggle in Settings → Winter treats every song
+  as a winter song, so the snow and the frosted lyrics show whatever is playing.
+
 ## 2026-12-02: Edit Mode, expanded, and custom edits
 
 ### Added
