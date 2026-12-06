@@ -217,6 +217,15 @@ export const EXPERIMENTS = [
     pageClass: "Exp_EnergyBackground",
   },
   {
+    id: "coverBleed",
+    category: "background",
+    label: "Cover Bleed",
+    description:
+      "When the cover's outer edge is one flat colour, that colour fills the cover's side of the lyrics page so the cover blends into it, and a darker shade of it sits behind the lyrics. Covers whose edges aren't one colour keep your background. Disable to always use your background.",
+    default: true,
+    pageClass: "Exp_CoverBleed",
+  },
+  {
     id: "beatDrivenMotion",
     category: "background",
     label: "Beat-Driven Background Motion",

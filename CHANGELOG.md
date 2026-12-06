@@ -6,6 +6,15 @@ works the same as upstream [Spicy Lyrics](https://github.com/Spikerko/spicy-lyri
 Installed copies update on their own the next time Spotify starts, and the first start
 after an update shows what's new.
 
+## 2026-12-06: Cover Bleed
+
+### Added
+
+- **Cover Bleed.** When a cover's outer edge is one flat colour, that colour fills the
+  cover's side of the lyrics page so the cover blends into it, and a darker shade of it sits
+  behind the lyrics. Covers whose edges aren't one colour, and animated covers, keep your
+  background. Turn it off in Settings → Experiments → Cover Bleed.
+
 ## 2026-12-06: Christmas theme on every song
 
 ### Added
