@@ -154,6 +154,20 @@
   object-position: 50% 50%;
 }
 
+/* An album's animated cover (Moving Cover on the Stage) dissolves into the backdrop on every
+   side, so the cover reads as part of the background rather than a panel laid over it. One
+   radial mask, since this client won't combine two on one element. */
+#SpicyLyricsPage .ContentBox > .CanvasStage .CanvasStageFrame > .CanvasLayer[data-source="cover"] {
+  mask-image: radial-gradient(
+    ellipse 72% 64% at 50% 46%,
+    #000 38%,
+    rgba(0, 0, 0, 0.82) 56%,
+    rgba(0, 0, 0, 0.42) 76%,
+    rgba(0, 0, 0, 0.12) 90%,
+    transparent 100%
+  );
+}
+
 /* Dimmed so it backs the lyrics instead of competing with them; the fullscreen hover spring
    dims it further, at a gentler depth than the cover since this is a whole side of the screen.
    A black veil at 1 - b over the opaque frame is exactly brightness(b), without running a
