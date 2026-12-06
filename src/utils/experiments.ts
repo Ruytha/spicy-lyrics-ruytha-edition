@@ -221,7 +221,7 @@ export const EXPERIMENTS = [
     category: "background",
     label: "Moving Cover on the Stage",
     description:
-      "When a song has no Spotify Canvas but its album has an animated cover, the cover's tall version fills the Now Bar side of the screen the way a Canvas does (with Canvas Stage on). Disable to play the animated cover inside the cover square.",
+      "When a song's album has an animated cover, the cover's tall version fills the Now Bar side of the screen in place of the Spotify Canvas (with Canvas Stage on). Songs without one keep their Canvas. Disable to show the Canvas there and play the animated cover inside the cover square.",
     default: true,
   },
   {

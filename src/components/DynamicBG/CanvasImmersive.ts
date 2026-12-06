@@ -164,16 +164,14 @@ type StageSource =
 const failedCovers = new Set<string>();
 
 /**
- * Moving Cover on the Stage: with no Canvas (or Prefer the Animated Cover on), the album's
- * animated cover plays on the stage in its tall version. Motion artwork, when it is on,
- * already decides the stage, so this only applies with it off.
+ * Moving Cover on the Stage: an album with an animated cover plays it on the stage in its
+ * tall version, in place of the song's Canvas; songs without one keep their Canvas. Motion
+ * artwork, when it is on, already decides the stage, so this only applies with it off.
  */
 function wantsStageCover(source: StageSource | null): boolean {
   if (!isExperimentEnabled("movingCoverStage") || !$animatedCovers.get() || !mount || !isEligible()) return false;
   if (IsMotionArtworkEnabled()) return false;
-  if (source?.kind === "motion") return false;
-  if (source?.kind === "canvas" && !$preferAnimatedCover.get()) return false;
-  return true;
+  return source?.kind !== "motion";
 }
 
 function stageCoverSource(): StageSource | null {
@@ -718,18 +716,17 @@ async function Refresh(isRetry = false) {
   clearHoldTimer();
   let source = stageSource(placement);
   if (wantsStageCover(source)) {
-    // The playing track's metadata can lack its Canvas for a moment after a song change, so the
-    // Canvas is asked for directly before the cover takes the stage.
-    const uri = playingTrackUri();
-    const canvas = !source && uri ? await GetCanvasInfo(uri) : null;
-    if (gen !== generation || !mount) return;
-    if (canvas && !$preferAnimatedCover.get()) {
-      source = { kind: "canvas", key: `canvas:${canvas.fileId}`, info: canvas };
-    } else {
-      const cover = stageCoverSource();
-      if (cover && (await PlayingAlbumHasAnimatedCover())) source = cover;
-      if (gen !== generation || !mount) return;
+    const cover = stageCoverSource();
+    if (cover && (await PlayingAlbumHasAnimatedCover())) {
+      source = cover;
+    } else if (!source) {
+      // The playing track's metadata can lack its Canvas for a moment after a song change, so
+      // with no cover to show the Canvas is asked for directly.
+      const uri = playingTrackUri();
+      const canvas = uri ? await GetCanvasInfo(uri) : null;
+      if (canvas) source = { kind: "canvas", key: `canvas:${canvas.fileId}`, info: canvas };
     }
+    if (gen !== generation || !mount) return;
   }
   if (!source) {
     deactivate();
@@ -882,8 +879,7 @@ onExperimentChange((experiment) => {
 SetStageWantsCover(() => {
   if (!wantsStageCover(null)) return false;
   const cover = LoadStageCover();
-  if (!cover || failedCovers.has(cover.key)) return false;
-  return !GetPlayingCanvasInfo() || $preferAnimatedCover.get();
+  return !!cover && !failedCovers.has(cover.key);
 });
 $backgroundStyle.listen(() => void Refresh());
 $preferAnimatedCover.listen(() => void Refresh());

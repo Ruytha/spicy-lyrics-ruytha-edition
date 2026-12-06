@@ -10,10 +10,10 @@ after an update shows what's new.
 
 ### Added
 
-- **Moving covers on the stage.** When a song has no Spotify Canvas but its album has an
-  animated cover, the cover's tall version fills the Now Bar side of the screen the way a
-  Canvas does, with the title and artist at the bottom. Needs Canvas Stage on. Turn it off in
-  Settings → Experiments → Moving Cover on the Stage to keep the cover in its square.
+- **Moving covers on the stage.** When a song's album has an animated cover, the cover's
+  tall version fills the Now Bar side of the screen in place of the Spotify Canvas, with the
+  title and artist at the bottom. Songs without one keep their Canvas. Needs Canvas Stage on.
+  Turn it off in Settings → Experiments → Moving Cover on the Stage to go back to the Canvas.
 
 - **Cover Bleed.** When a cover's outer edge is one flat colour, that colour fills the
   cover's side of the lyrics page so the cover blends into it, and a darker shade of it sits
