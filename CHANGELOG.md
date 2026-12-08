@@ -6,6 +6,22 @@ works the same as upstream [Spicy Lyrics](https://github.com/Spikerko/spicy-lyri
 Installed copies update on their own the next time Spotify starts, and the first start
 after an update shows what's new.
 
+## 2026-12-08: Canvas Stage plays animated covers only
+
+### Changed
+
+- **Canvas Stage shows only animated covers.** The stage now plays only an album's animated
+  cover (its tall version). Songs whose album has none keep the cover and your background
+  instead of their Spotify Canvas. Turn off Settings → Experiments → Moving Cover on the
+  Stage to bring Spotify Canvases back.
+- **A cover that times out is tried again.** The first play of an album converts its cover,
+  which can take a while; a song change a minute later tries again instead of giving up for
+  the session.
+
+### Removed
+
+- **Cover Bleed.** The flat-colour background taken from the cover's edge is gone.
+
 ## 2026-12-06: Cover Bleed and moving covers on the stage
 
 ### Added

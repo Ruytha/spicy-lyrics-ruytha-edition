@@ -221,17 +221,8 @@ export const EXPERIMENTS = [
     category: "background",
     label: "Moving Cover on the Stage",
     description:
-      "When a song's album has an animated cover, the cover's tall version fills the Now Bar side of the screen in place of the Spotify Canvas (with Canvas Stage on). Songs without one keep their Canvas. Disable to show the Canvas there and play the animated cover inside the cover square.",
+      "With Canvas Stage on, the stage shows only albums' animated covers: the cover's tall version fills the Now Bar side of the screen, and songs whose album has none keep the cover and your background instead of their Spotify Canvas. Disable to show Spotify Canvases on the stage and play animated covers inside the cover square.",
     default: true,
-  },
-  {
-    id: "coverBleed",
-    category: "background",
-    label: "Cover Bleed",
-    description:
-      "When the cover's outer edge is one flat colour, that colour fills the cover's side of the lyrics page so the cover blends into it, and a darker shade of it sits behind the lyrics. Covers whose edges aren't one colour keep your background. Disable to always use your background.",
-    default: true,
-    pageClass: "Exp_CoverBleed",
   },
   {
     id: "beatDrivenMotion",

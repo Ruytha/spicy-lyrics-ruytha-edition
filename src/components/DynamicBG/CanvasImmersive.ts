@@ -26,7 +26,7 @@ import {
   RefreshAnimatedCover,
   SetStageWantsCover,
 } from "./AnimatedCover.ts";
-import { AttachCanvasMedia, GetCanvasInfo, GetPlayingCanvasInfo, LoadCanvasMedia, type CanvasInfo } from "./CanvasVideo.ts";
+import { AttachCanvasMedia, GetPlayingCanvasInfo, LoadCanvasMedia, type CanvasInfo } from "./CanvasVideo.ts";
 import { DecideArtworkPlacement, NeedsMotionVerdict, type MotionVerdict, type Placement } from "./ArtworkPlacement.ts";
 import {
   ForgetArtworkUrl,
@@ -160,13 +160,25 @@ type StageSource =
   | { kind: "motion"; key: string; upc: string }
   | { kind: "cover"; key: string; src: Promise<string | null> };
 
-// Albums whose tall animated cover failed on the stage; the cover square gets them back.
-const failedCovers = new Set<string>();
+// Albums whose tall animated cover failed on the stage, and when. The cover square gets them
+// back for a while; after that a song change tries again, since the first request for an album
+// converts it and can time out where the next one finds it ready.
+const failedCovers = new Map<string, number>();
+const COVER_RETRY_MS = 60_000;
+
+function coverFailed(key: string): boolean {
+  const at = failedCovers.get(key);
+  if (at === undefined) return false;
+  if (Date.now() - at < COVER_RETRY_MS) return true;
+  failedCovers.delete(key);
+  return false;
+}
 
 /**
- * Moving Cover on the Stage: an album with an animated cover plays it on the stage in its
- * tall version, in place of the song's Canvas; songs without one keep their Canvas. Motion
- * artwork, when it is on, already decides the stage, so this only applies with it off.
+ * Moving Cover on the Stage: the stage plays only albums' animated covers, in their tall
+ * version. A song whose album has none keeps the cover and the page background, even when it
+ * has a Canvas. Motion artwork, when it is on, already decides the stage, so this only
+ * applies with it off.
  */
 function wantsStageCover(source: StageSource | null): boolean {
   if (!isExperimentEnabled("movingCoverStage") || !$animatedCovers.get() || !mount || !isEligible()) return false;
@@ -176,7 +188,7 @@ function wantsStageCover(source: StageSource | null): boolean {
 
 function stageCoverSource(): StageSource | null {
   const cover = LoadStageCover();
-  if (!cover || failedCovers.has(cover.key)) return null;
+  if (!cover || coverFailed(cover.key)) return null;
   return { kind: "cover", key: `cover:${cover.key}`, src: cover.src };
 }
 
@@ -717,15 +729,7 @@ async function Refresh(isRetry = false) {
   let source = stageSource(placement);
   if (wantsStageCover(source)) {
     const cover = stageCoverSource();
-    if (cover && (await PlayingAlbumHasAnimatedCover())) {
-      source = cover;
-    } else if (!source) {
-      // The playing track's metadata can lack its Canvas for a moment after a song change, so
-      // with no cover to show the Canvas is asked for directly.
-      const uri = playingTrackUri();
-      const canvas = uri ? await GetCanvasInfo(uri) : null;
-      if (canvas) source = { kind: "canvas", key: `canvas:${canvas.fileId}`, info: canvas };
-    }
+    source = cover && (await PlayingAlbumHasAnimatedCover()) ? cover : null;
     if (gen !== generation || !mount) return;
   }
   if (!source) {
@@ -783,7 +787,7 @@ async function Refresh(isRetry = false) {
     if (gen !== generation || mount !== m) return;
     if (!src) {
       // No tall cover after all: the cover square (or the Canvas) takes over.
-      failedCovers.add(source.key.slice("cover:".length));
+      failedCovers.set(source.key.slice("cover:".length), Date.now());
       if (gen === generation) void Refresh();
       RefreshAnimatedCover();
       return;
@@ -879,7 +883,7 @@ onExperimentChange((experiment) => {
 SetStageWantsCover(() => {
   if (!wantsStageCover(null)) return false;
   const cover = LoadStageCover();
-  return !!cover && !failedCovers.has(cover.key);
+  return !!cover && !coverFailed(cover.key);
 });
 $backgroundStyle.listen(() => void Refresh());
 $preferAnimatedCover.listen(() => void Refresh());

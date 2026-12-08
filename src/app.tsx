@@ -26,7 +26,6 @@ import "./components/Utils/MiddleScroll.ts";
 import "./components/DynamicBG/RuythaSpotlight.ts";
 import "./components/DynamicBG/TameImpala.ts";
 import "./components/DynamicBG/AnimatedCover.ts";
-import "./components/DynamicBG/CoverBleed.ts";
 import "./components/Utils/Visualizer.ts";
 import "./components/Utils/EditMode.ts";
 import "./utils/Ruytha/PageOptions.ts";
