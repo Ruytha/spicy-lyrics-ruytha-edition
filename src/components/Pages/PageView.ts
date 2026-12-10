@@ -45,6 +45,8 @@ import {
   $lyricsFont,
   $coverOnlyMode,
   $editMode,
+  $pianoPartAvailable,
+  $pianoPractice,
   $syllableMerge,
   $syllablePace,
   $ttmlMakerMode,
@@ -83,6 +85,7 @@ import { IsTemporaryLyricsShowing, PickTemporaryTTML } from "../../utils/Lyrics/
 import { openSettingsPanel } from "../../utils/settings.ts";
 import { ToggleCoverOnly } from "../../utils/Ruytha/PageOptions.ts";
 import { ToggleEditMode } from "../Utils/EditMode.ts";
+import { TogglePianoPractice } from "../Utils/PianoPractice/PianoPractice.ts";
 import { DockIcons } from "../Styling/DockIcons.ts";
 import { RemoveCurrentLyrics_AllCaches } from "../../utils/LyricsCacheTools.ts";
 import Logger from "../../utils/Logger.ts";
@@ -122,6 +125,7 @@ export const Tooltips: {
   ClearCurrentCache: TippyInstance | null;
   CoverOnlyToggle: TippyInstance | null;
   EditModeToggle: TippyInstance | null;
+  PianoPracticeToggle: TippyInstance | null;
   Settings: TippyInstance | null;
 } = {
   Close: null,
@@ -137,6 +141,7 @@ export const Tooltips: {
   ClearCurrentCache: null,
   CoverOnlyToggle: null,
   EditModeToggle: null,
+  PianoPracticeToggle: null,
   Settings: null,
 };
 
@@ -831,6 +836,10 @@ function AppendViewControls(ReAppend: boolean = false) {
     NowBarObj.Open && !IsPIP ? button("NowBarSideToggle", DockIcons.NowBarSideSwap, "Swap NowBar Side") : "",
     !IsPIP ? button("CoverOnlyToggle", DockIcons.CoverOnly, "Cover Only", $coverOnlyMode.get()) : "",
     !IsPIP ? button("EditModeToggle", DockIcons.EditMode, "Edit Mode", $editMode.get()) : "",
+    // Only for songs with a piano part uploaded on ruytha.dev.
+    !IsPIP && $pianoPartAvailable.get()
+      ? button("PianoPracticeToggle", DockIcons.PianoPractice, "Piano Practice", $pianoPractice.get())
+      : "",
   ].join("");
   const lyricsGroup = [
     button("RomanizationToggle", DockIcons.Romanization, "Romanization", isRomanized),
@@ -1151,6 +1160,19 @@ function AppendViewControls(ReAppend: boolean = false) {
       }
     }
 
+    const pianoButton = elem.querySelector("#PianoPracticeToggle");
+    if (pianoButton && !isPip) {
+      try {
+        Tooltips.PianoPracticeToggle = createTooltip(pianoButton, {
+          ...Spicetify.TippyProps,
+          content: $pianoPractice.get() ? "Show the Lyrics" : "Piano Practice",
+        });
+        pianoButton.addEventListener("click", () => TogglePianoPractice());
+      } catch (err) {
+        controlsLogger.warn("Failed to setup Piano Practice button", err);
+      }
+    }
+
     const settingsButton = elem.querySelector("#SettingsToggle");
     if (settingsButton && !isPip) {
       try {
@@ -1336,6 +1358,16 @@ $editMode.listen(() => {
 });
 
 $coverOnlyMode.listen(() => {
+  if (!PageContainer) return;
+  setTimeout(() => AppendViewControls(true), 0);
+});
+
+// The Piano Practice row shows only for songs with a piano part, and carries its state.
+$pianoPractice.listen(() => {
+  if (!PageContainer) return;
+  setTimeout(() => AppendViewControls(true), 0);
+});
+$pianoPartAvailable.listen(() => {
   if (!PageContainer) return;
   setTimeout(() => AppendViewControls(true), 0);
 });

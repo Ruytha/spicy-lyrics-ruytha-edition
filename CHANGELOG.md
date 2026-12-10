@@ -6,6 +6,16 @@ works the same as upstream [Spicy Lyrics](https://github.com/Spikerko/spicy-lyri
 Installed copies update on their own the next time Spotify starts, and the first start
 after an update shows what's new.
 
+## 2026-12-10: Piano Practice
+
+### Added
+
+- **Piano Practice.** Songs with a piano part uploaded on ruytha.dev get a Piano Practice
+  row in the controls menu. It swaps the lyrics for notes falling onto a keyboard, in time
+  with the song; each key lights up in its hand's colour (blue for the right, pink for the
+  left) while its note plays. It stays on from song to song, and songs without a part keep
+  their lyrics.
+
 ## 2026-12-08: Canvas Stage plays animated covers only
 
 ### Changed

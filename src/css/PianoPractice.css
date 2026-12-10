@@ -1,0 +1,25 @@
+/* Piano Practice (PianoPractice.ts): the piano part takes the lyrics' place. The lyrics stay
+   laid out underneath, so turning it off is instant. */
+
+#SpicyLyricsPage.SL_PianoPractice .ContentBox .LyricsContainer {
+  position: relative;
+}
+
+#SpicyLyricsPage.SL_PianoPractice .ContentBox .LyricsContainer > :not(.SL_PianoRoll) {
+  visibility: hidden;
+}
+
+#SpicyLyricsPage .ContentBox .LyricsContainer > .SL_PianoRoll {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  /* The roll fades in from the top, so falling notes arrive rather than appear. */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14%);
+}
+
+#SpicyLyricsPage .ContentBox .LyricsContainer > .SL_PianoRoll > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

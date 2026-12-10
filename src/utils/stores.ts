@@ -245,6 +245,11 @@ export const $edit3D = persistAtom<boolean>("edit3D", true);
 export const $editIcons = persistAtom<boolean>("editIcons", true);
 // Plays a hand-made edit from ruytha.dev in place of the automatic one, when the song has one.
 export const $editCustom = persistAtom<boolean>("editCustom", true);
+// Piano Practice (PianoPractice.ts): songs with a piano part uploaded on ruytha.dev show it
+// as falling notes over a keyboard in place of the lyrics.
+export const $pianoPractice = persistAtom<boolean>("pianoPractice", false);
+// Whether the playing song has a piano part, so the controls menu can offer it (not saved).
+export const $pianoPartAvailable = atom<boolean>(false);
 // Edit Mode's stage covers the whole lyrics page, so its background needn't draw (not saved).
 export const $pageBackgroundCovered = atom<boolean>(false);
 // A song with no lyrics shows the cover the way Cover Only does, instead of the notice.
