@@ -47,6 +47,7 @@ import {
   $editMode,
   $pianoPartAvailable,
   $pianoPractice,
+  $pianoSound,
   $syllableMerge,
   $syllablePace,
   $ttmlMakerMode,
@@ -86,6 +87,7 @@ import { openSettingsPanel } from "../../utils/settings.ts";
 import { ToggleCoverOnly } from "../../utils/Ruytha/PageOptions.ts";
 import { ToggleEditMode } from "../Utils/EditMode.ts";
 import { TogglePianoPractice } from "../Utils/PianoPractice/PianoPractice.ts";
+import { TogglePianoSound } from "../Utils/PianoPractice/PianoSound.ts";
 import { DockIcons } from "../Styling/DockIcons.ts";
 import { RemoveCurrentLyrics_AllCaches } from "../../utils/LyricsCacheTools.ts";
 import Logger from "../../utils/Logger.ts";
@@ -126,6 +128,7 @@ export const Tooltips: {
   CoverOnlyToggle: TippyInstance | null;
   EditModeToggle: TippyInstance | null;
   PianoPracticeToggle: TippyInstance | null;
+  PianoSoundToggle: TippyInstance | null;
   Settings: TippyInstance | null;
 } = {
   Close: null,
@@ -142,6 +145,7 @@ export const Tooltips: {
   CoverOnlyToggle: null,
   EditModeToggle: null,
   PianoPracticeToggle: null,
+  PianoSoundToggle: null,
   Settings: null,
 };
 
@@ -840,6 +844,9 @@ function AppendViewControls(ReAppend: boolean = false) {
     !IsPIP && $pianoPartAvailable.get()
       ? button("PianoPracticeToggle", DockIcons.PianoPractice, "Piano Practice", $pianoPractice.get())
       : "",
+    !IsPIP && $pianoPartAvailable.get() && $pianoPractice.get()
+      ? button("PianoSoundToggle", DockIcons.PianoSound, "Piano Sound", $pianoSound.get())
+      : "",
   ].join("");
   const lyricsGroup = [
     button("RomanizationToggle", DockIcons.Romanization, "Romanization", isRomanized),
@@ -1173,6 +1180,19 @@ function AppendViewControls(ReAppend: boolean = false) {
       }
     }
 
+    const pianoSoundButton = elem.querySelector("#PianoSoundToggle");
+    if (pianoSoundButton && !isPip) {
+      try {
+        Tooltips.PianoSoundToggle = createTooltip(pianoSoundButton, {
+          ...Spicetify.TippyProps,
+          content: $pianoSound.get() ? "Mute the Piano" : "Piano Sound",
+        });
+        pianoSoundButton.addEventListener("click", () => TogglePianoSound());
+      } catch (err) {
+        controlsLogger.warn("Failed to setup Piano Sound button", err);
+      }
+    }
+
     const settingsButton = elem.querySelector("#SettingsToggle");
     if (settingsButton && !isPip) {
       try {
@@ -1364,6 +1384,10 @@ $coverOnlyMode.listen(() => {
 
 // The Piano Practice row shows only for songs with a piano part, and carries its state.
 $pianoPractice.listen(() => {
+  if (!PageContainer) return;
+  setTimeout(() => AppendViewControls(true), 0);
+});
+$pianoSound.listen(() => {
   if (!PageContainer) return;
   setTimeout(() => AppendViewControls(true), 0);
 });

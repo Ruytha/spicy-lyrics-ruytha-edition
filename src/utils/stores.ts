@@ -248,6 +248,8 @@ export const $editCustom = persistAtom<boolean>("editCustom", true);
 // Piano Practice (PianoPractice.ts): songs with a piano part uploaded on ruytha.dev show it
 // as falling notes over a keyboard in place of the lyrics.
 export const $pianoPractice = persistAtom<boolean>("pianoPractice", false);
+// Piano Practice's part played on a recorded piano over the song (PianoSound.ts).
+export const $pianoSound = persistAtom<boolean>("pianoSound", false);
 // Whether the playing song has a piano part, so the controls menu can offer it (not saved).
 export const $pianoPartAvailable = atom<boolean>(false);
 // Edit Mode's stage covers the whole lyrics page, so its background needn't draw (not saved).

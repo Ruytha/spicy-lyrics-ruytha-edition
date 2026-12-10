@@ -17,6 +17,9 @@ after an update shows what's new.
   their lyrics.
 - **Both hands from one track.** A piano part with both hands in one track is split at
   middle C, so the left hand still shows in its own colour.
+- **Piano Sound.** With Piano Practice on, a Piano Sound row in the controls menu plays the
+  part on a recorded grand piano over the song, each note as it reaches the keyboard. The
+  piano is the Salamander Grand Piano by Alexander Holm (CC BY 3.0).
 - **New uploads show up sooner.** A song without a part is checked again after a minute,
   not five.
 

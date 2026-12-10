@@ -12,6 +12,7 @@ import { $pianoPartAvailable, $pianoPractice } from "../../../utils/stores.ts";
 import { SpotifyPlayer } from "../../Global/SpotifyPlayer.ts";
 import { PageContainer } from "../../Pages/PageView.ts";
 import { FirstNoteFrom, OnPianoPartChange, PianoPartFor, type PianoPart } from "./PianoParts.ts";
+import { SetPianoSoundPart } from "./PianoSound.ts";
 
 /** Seconds of music the roll shows above the keys. */
 const LOOKAHEAD = 2.6;
@@ -234,6 +235,7 @@ onAnimationFrame((timestamp) => {
   lastPage = page;
   // The sidebar card is too small to play from.
   const on = !!part && !!page && $pianoPractice.get() && !page.classList.contains("CardMode");
+  SetPianoSoundPart(on ? part : null);
   if (!on || !page || !part) {
     if (roll) remove(page);
     return;

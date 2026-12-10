@@ -32,6 +32,8 @@ export const DockIcons = {
   CoverOnly: Glyph(`<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>`),
   // Piano keys: Piano Practice.
   PianoPractice: Glyph(`<rect x="3" y="4.5" width="18" height="15" rx="2.75"/><path d="M8.25 19.5v-5"/><path d="M12 19.5v-5"/><path d="M15.75 19.5v-5"/><path d="M7 4.5v10h2.5v-10"/><path d="M14.5 4.5v10H17v-10"/>`),
+  // A speaker with sound coming out: Piano Sound.
+  PianoSound: Glyph(`<path d="M4 9.5h3l4.5-4v13L7 14.5H4z"/><path d="M15 9a4 4 0 0 1 0 6"/><path d="M17.75 6.5a7.5 7.5 0 0 1 0 11"/>`),
   // A clapperboard with a spark: Edit Mode.
   EditMode: Glyph(`<path d="M3.5 10h14v8.25A1.75 1.75 0 0 1 15.75 20h-10.5A1.75 1.75 0 0 1 3.5 18.25z"/><path d="m3.5 10-.6-2.4a1.5 1.5 0 0 1 1.1-1.8l9.3-2.3a1.5 1.5 0 0 1 1.8 1.1l.6 2.4z"/><path d="m7.5 5.3 1.9 2.9"/><path d="m11.4 4.3 1.9 2.9"/><path d="M20 12.5v4"/><path d="M18 14.5h4"/>`),
   // A turning arrow: drop the cached lyrics and load them again.
