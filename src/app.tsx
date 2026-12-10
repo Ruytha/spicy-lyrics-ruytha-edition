@@ -28,6 +28,7 @@ import "./components/DynamicBG/TameImpala.ts";
 import "./components/DynamicBG/AnimatedCover.ts";
 import "./components/Utils/Visualizer.ts";
 import "./components/Utils/EditMode.ts";
+import "./components/Utils/LineCopy.ts";
 import "./components/Utils/PianoPractice/PianoPractice.ts";
 import "./utils/Ruytha/PageOptions.ts";
 import "./utils/Ruytha/MarqueeGate.ts";

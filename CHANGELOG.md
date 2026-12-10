@@ -22,6 +22,8 @@ after an update shows what's new.
   piano is the Salamander Grand Piano by Alexander Holm (CC BY 3.0).
 - **New uploads show up sooner.** A song without a part is checked again after a minute,
   not five.
+- **Copy a lyric line.** Right-click a line and choose Copy line to put its text on the
+  clipboard. Only the sung words are copied, not the romanization or translation under them.
 
 ### Fixed
 
