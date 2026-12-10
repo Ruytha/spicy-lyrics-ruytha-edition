@@ -23,6 +23,13 @@ after an update shows what's new.
 - **New uploads show up sooner.** A song without a part is checked again after a minute,
   not five.
 
+### Fixed
+
+- **The cover no longer jumps in Cinema View and fullscreen.** When the mouse rested, the
+  player under the cover folded away and the cover slid down to recentre, then slid back up
+  at the next mouse move. The player now fades out in place, so the cover and title stay
+  still.
+
 ## 2026-12-08: Canvas Stage plays animated covers only
 
 ### Changed

@@ -316,9 +316,9 @@
 }
 
 /* ─── Resting ─────────────────────────────────────────────────────────────── */
-/* While the mouse rests the timeline and deck fold away, leaving the cover and the title;
-   in the centred layouts the cover grows back to Cover Only's size. Moving the mouse
-   unfolds them and the cover makes room again, both on the same curve. */
+/* While the mouse rests the timeline and deck fade out where they are, leaving the cover
+   and the title. They keep their room, so the cover never moves when the mouse starts or
+   stops: folding them away recentred the block and slid the cover on every rest. */
 
 #SpicyLyricsPage#SpicyLyricsPage.SL_DeckLayout .ContentBox .NowBar {
   transition:
@@ -336,17 +336,8 @@
 }
 
 #SpicyLyricsPage.SL_DeckLayout:not(.SL_DeckAwake) .ContentBox .NowBar .Header > :is(.Timeline, .SL_Deck) {
-  max-height: 0;
-  margin-top: 0;
-  padding-top: 0;
-  padding-bottom: 0;
   opacity: 0;
-  overflow: hidden;
   pointer-events: none;
-}
-
-#SpicyLyricsPage.SL_DeckLayout:not(.SL_DeckAwake):is(.SL_CoverOnly, .SL_AutoCover):not(.CompactMode):has(.ContentBox.LyricsHidden) {
-  --NowBarWidth: min(46cqw, 62cqh) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -587,13 +578,9 @@
   pointer-events: none;
 }
 
-/* Resting folds each control away here, the deck having no box of its own. */
+/* Resting fades each control in place here, the deck having no box of its own. */
 #SpicyLyricsPage.SL_AppleDeck:not(.SL_DeckAwake) .SL_Deck :is(.PlaybackControls, .VolumeControl) {
-  max-height: 0;
-  margin-top: 0;
-  margin-bottom: 0;
   opacity: 0;
-  overflow: hidden;
   pointer-events: none;
 }
 
