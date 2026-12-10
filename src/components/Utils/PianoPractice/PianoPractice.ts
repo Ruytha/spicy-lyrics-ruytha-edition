@@ -1,6 +1,7 @@
 // Piano Practice: a song with a piano part uploaded on ruytha.dev (PianoParts.ts) shows it in
 // place of the lyrics, as notes falling onto a keyboard in time with the song. A key lights in
-// its part's colour while its note sounds; the first two parts are the right and left hand.
+// its part's colour while its note sounds; the first two parts are the right and left hand,
+// and a file with both hands in one part is split at middle C (PianoParts.ts).
 //
 // Turned on from the controls menu, which offers it only for songs that have a part. It stays
 // on from song to song, and songs without a part keep their lyrics. Drawn on one canvas, only

@@ -15,6 +15,10 @@ after an update shows what's new.
   with the song; each key lights up in its hand's colour (blue for the right, pink for the
   left) while its note plays. It stays on from song to song, and songs without a part keep
   their lyrics.
+- **Both hands from one track.** A piano part with both hands in one track is split at
+  middle C, so the left hand still shows in its own colour.
+- **New uploads show up sooner.** A song without a part is checked again after a minute,
+  not five.
 
 ## 2026-12-08: Canvas Stage plays animated covers only
 

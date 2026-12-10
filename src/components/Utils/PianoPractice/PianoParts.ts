@@ -3,12 +3,16 @@
 // restarting Spotify. Only the song's Spotify id is sent.
 
 const PARTS_URL = "https://ruytha.dev/api/midi/";
-/** How long an answer (a part, or none) is kept before asking again. */
+/** How long a part is kept before asking again. */
 const RECHECK_MS = 5 * 60_000;
+/** How long "no part" is kept: short, so a fresh upload shows up within about a minute. */
+const MISSING_RECHECK_MS = 60_000;
 /** After a failed lookup, wait this long before trying again. */
 const RETRY_MS = 60_000;
 const TIMEOUT_MS = 8000;
 const MAX_PARTS = 16;
+/** A file with both hands in one part is split here: middle C and up is the right hand. */
+const SPLIT_AT = 60;
 
 /** A note: start and length in seconds (offset already applied), MIDI pitch, velocity 1–127, part index. */
 export type PianoNote = { start: number; end: number; pitch: number; velocity: number; part: number };
@@ -58,6 +62,10 @@ export function ValidatePianoPart(body: unknown, trackId: string): PianoPart | n
     highest = Math.max(highest, Math.round(p));
   }
   if (!notes.length) return null;
+  if (parts.length === 1) {
+    for (const n of notes) n.part = n.pitch >= SPLIT_AT ? 0 : 1;
+    parts.splice(0, 1, "Right hand", "Left hand");
+  }
   notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
   return { trackId, parts, notes, longest, lowest, highest };
 }
@@ -68,7 +76,7 @@ async function lookup(trackId: string) {
   let entry: Entry = { part: before, at: Date.now(), ttl: RETRY_MS };
   try {
     const res = await fetch(PARTS_URL + trackId, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (res.status === 404) entry = { part: null, at: Date.now(), ttl: RECHECK_MS };
+    if (res.status === 404) entry = { part: null, at: Date.now(), ttl: MISSING_RECHECK_MS };
     else if (res.ok) entry = { part: ValidatePianoPart(await res.json(), trackId), at: Date.now(), ttl: RECHECK_MS };
   } catch {
     // Offline or the site is down: keep what was there and try again later.
