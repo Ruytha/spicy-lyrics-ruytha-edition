@@ -27,6 +27,10 @@ after an update shows what's new.
 
 ### Fixed
 
+- **Animated covers load sooner.** The next song's animated cover is prepared while the
+  current one plays, so it's usually ready the moment the song changes. Only the shape
+  that's shown is converted, so opening the lyrics page no longer converts two versions at
+  once, and only the last few covers are kept in memory.
 - **The cover no longer jumps in Cinema View and fullscreen.** When the mouse rested, the
   player under the cover folded away and the cover slid down to recentre, then slid back up
   at the next mouse move. The player now fades out in place, so the cover and title stay

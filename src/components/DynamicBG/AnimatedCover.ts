@@ -36,8 +36,10 @@ const STAGE_CLASS = "CanvasImmersive";
 
 let video: HTMLVideoElement | null = null;
 let albumKey: string | null = null;
-// Per album: a blob URL of the cover's video, or null when it has none. Kept for the session.
+// Per album: a blob URL of the cover's video, or null when it has none. Each video is a few MB,
+// so only the last few albums are kept (see remember).
 const motionCache = new Map<string, Promise<string | null>>();
+const BLOB_CACHE_SIZE = 4;
 const upcCache = new Map<string, Promise<string | null>>();
 let country: Promise<string> | null = null;
 let generation = 0;
@@ -58,15 +60,53 @@ function stageShowing(): boolean {
 
 type Album = { key: string; uri?: string; artist: string; name: string };
 
-function playingAlbum(): Album | null {
-  const item = Spicetify?.Player?.data?.item as
-    | { type?: string; album?: { name?: string; uri?: string }; artists?: { name?: string }[]; metadata?: Record<string, string> }
-    | undefined;
+type PlayerItem = {
+  type?: string;
+  album?: { name?: string; uri?: string };
+  artists?: { name?: string }[];
+  metadata?: Record<string, string>;
+};
+
+function albumOf(item: PlayerItem | undefined): Album | null {
   if (!item || (item.type && item.type !== "track")) return null;
   const name = item.album?.name ?? item.metadata?.album_title;
   const artist = item.artists?.[0]?.name ?? item.metadata?.artist_name;
   if (!name || !artist) return null;
-  return { key: item.album?.uri ?? `${artist} — ${name}`, uri: item.album?.uri, artist, name };
+  const uri = item.album?.uri ?? item.metadata?.album_uri;
+  return { key: uri ?? `${artist} — ${name}`, uri, artist, name };
+}
+
+function playingAlbum(): Album | null {
+  return albumOf(Spicetify?.Player?.data?.item as PlayerItem | undefined);
+}
+
+/** The album of the next track in the queue. */
+function nextAlbum(): Album | null {
+  return albumOf((Spicetify?.Player?.data as { nextItems?: PlayerItem[] } | undefined)?.nextItems?.[0]);
+}
+
+/**
+ * Stores a blob URL request as the newest entry, then drops the oldest ones past
+ * BLOB_CACHE_SIZE and frees their memory. The playing album and the one on screen are never
+ * dropped, since a video may still be reading them.
+ */
+function remember(cache: Map<string, Promise<string | null>>, key: string, request: Promise<string | null>) {
+  cache.delete(key);
+  cache.set(key, request);
+  const keep = new Set([key, albumKey, playingAlbum()?.key]);
+  for (const [oldKey, old] of cache) {
+    if (cache.size <= BLOB_CACHE_SIZE) break;
+    if (keep.has(oldKey)) continue;
+    cache.delete(oldKey);
+    void old.then((url) => url && URL.revokeObjectURL(url));
+  }
+}
+
+/** A cached request, marked as the newest so it is the last to be dropped. */
+function recall(cache: Map<string, Promise<string | null>>, key: string): Promise<string | null> | undefined {
+  const cached = cache.get(key);
+  if (cached) remember(cache, key, cached);
+  return cached;
 }
 
 /** The album's barcode, from Spotify's own album metadata. Null when it has none. */
@@ -105,8 +145,26 @@ async function motionUrl(album: Album, check: boolean, tall = false): Promise<st
   return `${MOTION_API}?${params}`;
 }
 
-// Per album: a blob URL of the cover's tall version, or null. Kept for the session.
+// Per album: a blob URL of the cover's tall version, or null. Only the last few are kept.
 const tallCache = new Map<string, Promise<string | null>>();
+
+function loadTall(album: Album): Promise<string | null> {
+  const cached = recall(tallCache, album.key);
+  if (cached) return cached;
+  const request = (async () => {
+    if (!(await hasCover(album))) return null;
+    const res = await fetch(await motionUrl(album, false, true), { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return URL.createObjectURL(await res.blob());
+  })().catch((err) => {
+    coverLogger.warn("Tall animated cover failed", album.artist, album.name, err);
+    if (tallCache.get(album.key) === request) tallCache.delete(album.key);
+    return null;
+  });
+  remember(tallCache, album.key, request);
+  return request;
+}
 
 /**
  * The playing album's animated cover in its tall version, for Canvas Stage, with the key it
@@ -115,22 +173,14 @@ const tallCache = new Map<string, Promise<string | null>>();
 export function LoadStageCover(): { key: string; src: Promise<string | null> } | null {
   const album = $animatedCovers.get() ? playingAlbum() : null;
   if (!album) return null;
-  let request = tallCache.get(album.key);
-  if (!request) {
-    request = (async () => {
-      if (!(await PlayingAlbumHasAnimatedCover())) return null;
-      const res = await fetch(await motionUrl(album, false, true), { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-      if (res.status === 404) return null;
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return URL.createObjectURL(await res.blob());
-    })().catch((err) => {
-      coverLogger.warn("Tall animated cover failed", album.artist, album.name, err);
-      tallCache.delete(album.key);
-      return null;
-    });
-    tallCache.set(album.key, request);
-  }
-  return { key: album.key, src: request };
+  return { key: album.key, src: loadTall(album) };
+}
+
+let stageTakesCovers: () => boolean = () => false;
+
+/** Registered by Canvas Stage: true while it plays albums' tall covers in place of the square one. */
+export function SetStageTakesCovers(predicate: () => boolean) {
+  stageTakesCovers = predicate;
 }
 
 let stageWantsCover: () => boolean = () => false;
@@ -145,12 +195,10 @@ export function SetStageWantsCover(predicate: () => boolean) {
  * has one, before the (possibly slow) download.
  */
 function loadMotion(album: Album, onConverting: () => void): Promise<string | null> {
-  const cached = motionCache.get(album.key);
+  const cached = recall(motionCache, album.key);
   if (cached) return cached;
   const request = (async () => {
-    const checked = await fetch(await motionUrl(album, true), { signal: AbortSignal.timeout(15_000) });
-    if (!checked.ok) throw new Error(`Check HTTP ${checked.status}`);
-    if (!((await checked.json()) as { found?: boolean }).found) return null;
+    if (!(await hasCover(album))) return null;
     onConverting();
     const res = await fetch(await motionUrl(album, false), { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (res.status === 404) return null;
@@ -159,10 +207,10 @@ function loadMotion(album: Album, onConverting: () => void): Promise<string | nu
   })().catch((err) => {
     // A failure isn't remembered, so the next play of the album tries again.
     coverLogger.warn("Animated cover failed", album.artist, album.name, err);
-    motionCache.delete(album.key);
+    if (motionCache.get(album.key) === request) motionCache.delete(album.key);
     return null;
   });
-  motionCache.set(album.key, request);
+  remember(motionCache, album.key, request);
   return request;
 }
 
@@ -176,7 +224,11 @@ const hasCoverCache = new Map<string, Promise<boolean>>();
  */
 export function PlayingAlbumHasAnimatedCover(): Promise<boolean> {
   const album = $animatedCovers.get() ? playingAlbum() : null;
-  if (!album) return Promise.resolve(false);
+  return album ? hasCover(album) : Promise.resolve(false);
+}
+
+/** The quick check for one album, shared by the cover square, the stage and the prefetch. */
+function hasCover(album: Album): Promise<boolean> {
   const cached = hasCoverCache.get(album.key);
   if (cached) return cached;
   const request = (async () => {
@@ -293,6 +345,12 @@ async function Refresh() {
   }
 
   container.classList.remove(LOADING_CLASS);
+  // Right after the page opens the stage may not have decided yet. The quick check gives it
+  // that time; if it now plays the tall version, the square one is never converted.
+  if (!motionCache.has(album.key) && (await hasCover(album))) {
+    if (gen !== generation) return;
+    if (stageShowing() || stageWantsCover()) return void Refresh();
+  }
   const src = await loadMotion(album, () => {
     if (gen === generation) container.classList.add(LOADING_CLASS);
   });
@@ -333,12 +391,39 @@ async function Refresh() {
 
 const refreshSoon = () => setTimeout(() => void Refresh(), 0);
 
+// The next track's cover is fetched while this one plays, so the server's first-time
+// conversion (15 s or more) happens before the song changes. It waits a while into each song,
+// so skipping through a queue doesn't convert every album it passes, and until the playing
+// album's cover has loaded: two conversions at once share the server's CPU and both can run
+// past its time limit.
+const PREFETCH_DELAY_MS = 15_000;
+let prefetchTimer: ReturnType<typeof setTimeout> | null = null;
+
+function schedulePrefetch() {
+  if (prefetchTimer) clearTimeout(prefetchTimer);
+  prefetchTimer = setTimeout(async () => {
+    prefetchTimer = null;
+    const playing = playingAlbum();
+    if (playing) {
+      await Promise.allSettled([motionCache.get(playing.key), tallCache.get(playing.key)]);
+      if (prefetchTimer || playingAlbum()?.key !== playing.key) return;
+    }
+    if (!$animatedCovers.get() || !PageContainer || !SpotifyPlayer.IsPlaying) return;
+    const next = nextAlbum();
+    if (!next || next.key === playing?.key) return;
+    if (stageTakesCovers()) void loadTall(next);
+    else void loadMotion(next, () => undefined);
+  }, PREFETCH_DELAY_MS);
+}
+
 /** Lets the cover square take over again when the stage gave up on the tall version. */
 export function RefreshAnimatedCover() {
   refreshSoon();
 }
 
 Global.Event.listen("page:open", refreshSoon);
+Global.Event.listen("page:open", schedulePrefetch);
+Global.Event.listen("playback:songchange", schedulePrefetch);
 Global.Event.listen("page:destroy", () => {
   generation++;
   ambient = null;

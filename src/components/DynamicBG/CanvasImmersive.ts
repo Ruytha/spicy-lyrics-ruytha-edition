@@ -24,6 +24,7 @@ import {
   OnAnimatedCoverUnavailable,
   PlayingAlbumHasAnimatedCover,
   RefreshAnimatedCover,
+  SetStageTakesCovers,
   SetStageWantsCover,
 } from "./AnimatedCover.ts";
 import { AttachCanvasMedia, GetPlayingCanvasInfo, LoadCanvasMedia, type CanvasInfo } from "./CanvasVideo.ts";
@@ -879,6 +880,8 @@ Global.Event.listen("nowbar:close", () => void Refresh());
 onExperimentChange((experiment) => {
   if (experiment.id === "canvasImmersive" || experiment.id === "movingCoverStage") void Refresh();
 });
+// The next song's cover is prefetched in the shape the stage will play it in.
+SetStageTakesCovers(() => wantsStageCover(null));
 // The cover square holds off while the stage would play the tall version itself.
 SetStageWantsCover(() => {
   if (!wantsStageCover(null)) return false;
