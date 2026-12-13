@@ -75,7 +75,10 @@ mock.module("../src/utils/Logger.ts", () => ({
     error() {}
   },
 }));
+// A module mock lasts for the whole run, so keep the real exports other test files import.
+const realRemoteConfig = await import("../src/utils/remoteConfig.ts");
 mock.module("../src/utils/remoteConfig.ts", () => ({
+  ...realRemoteConfig,
   getRemoteConfig: () => ({ romanization: { dictionaryWaitMs: 60_000 } }),
 }));
 mock.module("../src/utils/experiments.ts", () => ({
