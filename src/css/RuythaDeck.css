@@ -13,6 +13,17 @@
   padding-top: 0;
 }
 
+/* The cover-only layout pads the NowBar to place the cover, from selectors that outrank the one
+   above. Under the deck that padding pushes the controls past the bottom of the screen, so it is
+   dropped; outside document fullscreen the block only keeps clear of Spotify's title bar. */
+#SpicyLyricsPage.SL_DeckLayout .ContentBox .NowBar {
+  padding-top: 0 !important;
+}
+
+:root:not(:fullscreen) #SpicyLyricsPage.SL_DeckLayout .ContentBox .NowBar {
+  padding-top: calc(var(--NativeChromeMid, 0px) * 2 + 12px) !important;
+}
+
 #SpicyLyricsPage.SL_DeckLayout .ContentBox .NowBar .CenteredView .Header {
   display: flex;
   flex-direction: column;
@@ -379,7 +390,7 @@
 #SpicyLyricsPage.SL_AppleDeck .ContentBox .NowBar .Header > .Metadata {
   grid-area: meta;
   align-items: flex-start;
-  margin: 5cqw 0 0;
+  margin: 4cqw 0 0;
 }
 
 #SpicyLyricsPage.SL_AppleDeck .ContentBox .NowBar .Header .Metadata :is(.SongName, .Artists) {
@@ -411,7 +422,7 @@
 #SpicyLyricsPage.SL_AppleDeck .SL_Deck .Heart {
   grid-area: heart;
   align-self: center;
-  margin-top: 5cqw;
+  margin-top: 4cqw;
   transition:
     background-color 0.2s ease,
     opacity 0.35s ease,
@@ -425,7 +436,7 @@
   grid-template-columns: 1fr 1fr;
   row-gap: 1.2cqw;
   padding: 0;
-  margin-top: 4cqw;
+  margin-top: 3cqw;
 }
 
 #SpicyLyricsPage.SL_AppleDeck .ContentBox .NowBar .Header > .Timeline .SliderBar {
@@ -476,11 +487,13 @@
   text-align: right;
 }
 
-/* The transport: bare glyphs, play the largest; shuffle and repeat small at the edges. */
+/* The transport: bare glyphs, play the largest; shuffle and repeat small at the edges.
+   Kept compact: cover, title, timeline, transport and volume have to fit the screen's
+   height together, or the volume ends up below the screen and the cover is pushed up. */
 #SpicyLyricsPage.SL_AppleDeck .SL_Deck .PlaybackControls {
   grid-area: transport;
   max-height: 30cqw;
-  margin-top: 1.5cqw;
+  margin-top: 0.5cqw;
   padding: 0 1cqw;
   transition:
     max-height 0.7s cubic-bezier(0.23, 1, 0.32, 1),
@@ -489,8 +502,8 @@
 }
 
 #SpicyLyricsPage.SL_AppleDeck .SL_Deck .PlaybackControl.PlayStateToggle {
-  width: 20cqw !important;
-  height: 20cqw;
+  width: 14cqw !important;
+  height: 14cqw;
   color: #fff;
   background-color: transparent;
   box-shadow: none;
@@ -502,27 +515,27 @@
 }
 
 #SpicyLyricsPage.SL_AppleDeck .SL_Deck .PlaybackControl.PlayStateToggle svg {
-  width: 10cqw;
-  max-height: 12cqw;
+  width: 8cqw;
+  max-height: 9.5cqw;
 }
 
 #SpicyLyricsPage.SL_AppleDeck .SL_Deck .PlaybackControl.PlayStateToggle svg.Play {
-  width: 10.5cqw;
-  translate: 0.8cqw 0;
+  width: 8.5cqw;
+  translate: 0.6cqw 0;
 }
 
 #SpicyLyricsPage.SL_AppleDeck .SL_Deck .PlaybackControl.TrackSkip {
-  width: 18cqw !important;
-  height: 16cqw;
+  width: 15cqw !important;
+  height: 12cqw;
 }
 
 #SpicyLyricsPage.SL_AppleDeck .SL_Deck .PlaybackControl.TrackSkip svg {
-  width: 12cqw;
+  width: 9.5cqw;
 }
 
 #SpicyLyricsPage.SL_AppleDeck .SL_Deck .PlaybackControl:is(.ShuffleToggle, .LoopToggle) {
-  width: 9cqw !important;
-  height: 9cqw;
+  width: 8cqw !important;
+  height: 8cqw;
 }
 
 #SpicyLyricsPage.SL_AppleDeck .SL_Deck .PlaybackControl:is(.ShuffleToggle, .LoopToggle) svg {
@@ -540,7 +553,7 @@
   grid-area: volume;
   height: 1.4cqw;
   max-height: 10cqw;
-  margin: 3cqw 7.5cqw 1cqw;
+  margin: 1.5cqw 7.5cqw 0.5cqw;
   background: rgba(255, 255, 255, 0.2);
   transition:
     height 0.28s var(--sl-spring, cubic-bezier(0.23, 1, 0.32, 1)),

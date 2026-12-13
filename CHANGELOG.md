@@ -27,6 +27,9 @@ after an update shows what's new.
 
 ### Fixed
 
+- **Fullscreen controls fit the screen.** The controls under the cover are smaller and closer
+  together, and padding meant for the cover-only layout no longer pushes them down, so the volume
+  slider is back on screen and the cover sits centred.
 - **Animated covers load sooner.** The next song's animated cover is prepared while the
   current one plays, so it's usually ready the moment the song changes. Only the shape
   that's shown is converted, so opening the lyrics page no longer converts two versions at
