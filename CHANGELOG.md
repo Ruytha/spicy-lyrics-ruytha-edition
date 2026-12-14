@@ -27,6 +27,9 @@ after an update shows what's new.
 
 ### Fixed
 
+- **Prefer the Animated Cover works with Canvas Stage.** Turning it off now brings back each
+  song's Spotify Canvas on the stage; the animated cover then fills the stage only for songs without
+  a Canvas. It's on by default, which keeps the stage as it was.
 - **Fullscreen controls fit the screen.** The controls under the cover are smaller and closer
   together, and padding meant for the cover-only layout no longer pushes them down, so the volume
   slider is back on screen and the cover sits centred.

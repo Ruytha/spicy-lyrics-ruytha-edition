@@ -184,6 +184,9 @@ function coverFailed(key: string): boolean {
 function wantsStageCover(source: StageSource | null): boolean {
   if (!isExperimentEnabled("movingCoverStage") || !$animatedCovers.get() || !mount || !isEligible()) return false;
   if (IsMotionArtworkEnabled()) return false;
+  // With Prefer the Animated Cover off, a song's own Canvas keeps the stage; the cover only
+  // fills it for songs that have none.
+  if (source?.kind === "canvas" && !$preferAnimatedCover.get()) return false;
   return source?.kind !== "motion";
 }
 

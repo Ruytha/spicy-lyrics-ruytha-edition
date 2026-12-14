@@ -56,7 +56,7 @@ const groups: GroupDef[] = [
         id: "preferAnimatedCover",
         label: "Prefer the Animated Cover",
         description:
-          "When an album has an Apple Music animated cover, play that in the cover square instead of the song's Canvas. Songs without one still get their Canvas.",
+          "When an album has an Apple Music animated cover, play that instead of the song's Canvas. Turn it off to keep each song's Canvas; the animated cover then plays only for songs without one.",
         keywords: "canvas animated cover apple music prefer instead priority hide canvas",
         useDisabled: () =>
           useCanvasMode() !== "stage" && "Set Moving Artwork to Spotify Canvas first.",

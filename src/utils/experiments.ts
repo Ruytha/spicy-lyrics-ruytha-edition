@@ -221,7 +221,7 @@ export const EXPERIMENTS = [
     category: "background",
     label: "Moving Cover on the Stage",
     description:
-      "With Canvas Stage on, the stage shows only albums' animated covers: the cover's tall version fills the Now Bar side of the screen, and songs whose album has none keep the cover and your background instead of their Spotify Canvas. Disable to show Spotify Canvases on the stage and play animated covers inside the cover square.",
+      "With Canvas Stage on, the stage shows only albums' animated covers: the cover's tall version fills the Now Bar side of the screen, and songs whose album has none keep the cover and your background instead of their Spotify Canvas. With Prefer the Animated Cover off, songs with a Canvas show it instead. Disable to show Spotify Canvases on the stage and play animated covers inside the cover square.",
     default: true,
   },
   {
