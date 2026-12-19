@@ -33,6 +33,9 @@ after an update shows what's new.
 - **Fullscreen controls fit the screen.** The controls under the cover are smaller and closer
   together, and padding meant for the cover-only layout no longer pushes them down, so the volume
   slider is back on screen and the cover sits centred.
+- **The cover stays put when fullscreen toggles.** In Cinema View the cover, title and controls
+  sat low with the volume slider against the bottom edge, then jumped up on entering fullscreen. They
+  now keep the same centred spot in both.
 - **Animated covers load sooner.** The next song's animated cover is prepared while the
   current one plays, so it's usually ready the moment the song changes. Only the shape
   that's shown is converted, so opening the lyrics page no longer converts two versions at
