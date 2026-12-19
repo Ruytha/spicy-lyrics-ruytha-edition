@@ -217,6 +217,14 @@ export const EXPERIMENTS = [
     pageClass: "Exp_EnergyBackground",
   },
   {
+    id: "spotifyAnimatedCovers",
+    category: "player",
+    label: "Animated Covers in Spotify",
+    description:
+      "An album page's header cover and the Now Playing sidebar's cover play the album's Apple Music animated cover when it has one. Needs Animated Covers on. Disable to keep Spotify's still covers there.",
+    default: true,
+  },
+  {
     id: "movingCoverStage",
     category: "background",
     label: "Moving Cover on the Stage",

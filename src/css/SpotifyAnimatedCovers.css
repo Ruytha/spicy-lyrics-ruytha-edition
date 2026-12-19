@@ -1,0 +1,20 @@
+/* Animated covers over Spotify's own cover images (SpotifyAnimatedCovers.ts). The video sits
+   on the still image, fades in once its first frame is ready, and lets clicks through to it. */
+.SL_SpotifyAnimatedCoverHost {
+  position: relative;
+}
+
+.SL_SpotifyAnimatedCover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.SL_SpotifyAnimatedCover.Visible {
+  opacity: 1;
+}

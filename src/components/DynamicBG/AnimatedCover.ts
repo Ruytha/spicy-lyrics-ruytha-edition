@@ -93,7 +93,7 @@ function nextAlbum(): Album | null {
 function remember(cache: Map<string, Promise<string | null>>, key: string, request: Promise<string | null>) {
   cache.delete(key);
   cache.set(key, request);
-  const keep = new Set([key, albumKey, playingAlbum()?.key]);
+  const keep = new Set([key, albumKey, playingAlbum()?.key, ...pinnedKeys]);
   for (const [oldKey, old] of cache) {
     if (cache.size <= BLOB_CACHE_SIZE) break;
     if (keep.has(oldKey)) continue;
@@ -109,18 +109,41 @@ function recall(cache: Map<string, Promise<string | null>>, key: string): Promis
   return cached;
 }
 
-/** The album's barcode, from Spotify's own album metadata. Null when it has none. */
-function albumUpc(uri: string | undefined): Promise<string | null> {
-  if (!uri?.startsWith("spotify:album:")) return Promise.resolve(null);
-  const cached = upcCache.get(uri);
+// Albums whose blob URLs are on screen outside the lyrics page; never dropped while pinned.
+const pinnedKeys = new Set<string>();
+
+type AlbumMeta = { upc: string | null; name: string | null; artist: string | null };
+const metaCache = new Map<string, Promise<AlbumMeta | null>>();
+
+/** The album's barcode, name and first artist, from Spotify's own album metadata. */
+function albumMeta(uri: string): Promise<AlbumMeta | null> {
+  const cached = metaCache.get(uri);
   if (cached) return cached;
   const request = (async () => {
     const hex = Spicetify.URI.idToHex(uri.split(":")[2]);
     const res = await SpotifyFetch(`https://spclient.wg.spotify.com/metadata/4/album/${hex}?market=from_token`);
     if (!res.ok) return null;
-    const data = (await res.json()) as { external_id?: { type?: string; id?: string }[] };
-    return data.external_id?.find((e) => e.type === "upc")?.id ?? null;
+    const data = (await res.json()) as {
+      name?: string;
+      artist?: { name?: string }[];
+      external_id?: { type?: string; id?: string }[];
+    };
+    return {
+      upc: data.external_id?.find((e) => e.type === "upc")?.id ?? null,
+      name: data.name ?? null,
+      artist: data.artist?.[0]?.name ?? null,
+    };
   })().catch(() => null);
+  metaCache.set(uri, request);
+  return request;
+}
+
+/** The album's barcode, from Spotify's own album metadata. Null when it has none. */
+function albumUpc(uri: string | undefined): Promise<string | null> {
+  if (!uri?.startsWith("spotify:album:")) return Promise.resolve(null);
+  const cached = upcCache.get(uri);
+  if (cached) return cached;
+  const request = albumMeta(uri).then((meta) => meta?.upc ?? null);
   upcCache.set(uri, request);
   return request;
 }
@@ -243,6 +266,28 @@ function hasCover(album: Album): Promise<boolean> {
   });
   hasCoverCache.set(album.key, request);
   return request;
+}
+
+/**
+ * Any album's square animated cover as a blob URL, or null when it has none or animated
+ * covers are off. Shares the cover square's cache, so the playing album is fetched once.
+ */
+export async function LoadAlbumAnimatedCover(uri: string): Promise<string | null> {
+  if (!$animatedCovers.get() || !uri.startsWith("spotify:album:")) return null;
+  const playing = playingAlbum();
+  let album: Album | null = playing?.uri === uri ? playing : null;
+  if (!album) {
+    const meta = await albumMeta(uri);
+    if (!meta?.name || !meta.artist) return null;
+    album = { key: uri, uri, artist: meta.artist, name: meta.name };
+  }
+  return loadMotion(album, () => undefined);
+}
+
+/** Keeps these albums' blob URLs from being dropped while they're shown elsewhere. */
+export function PinAnimatedCovers(keys: Iterable<string>) {
+  pinnedKeys.clear();
+  for (const key of keys) pinnedKeys.add(key);
 }
 
 const unavailableListeners = new Set<() => void>();

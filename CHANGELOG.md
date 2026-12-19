@@ -10,6 +10,9 @@ after an update shows what's new.
 
 ### Added
 
+- **Animated covers in Spotify itself.** When an album has an Apple Music animated cover, it now
+  plays on that album's page header and on the Now Playing sidebar's cover. Turn it off in Settings >
+  Experiments > Animated Covers in Spotify.
 - **Piano Practice.** Songs with a piano part uploaded on ruytha.dev get a Piano Practice
   row in the controls menu. It swaps the lyrics for notes falling onto a keyboard, in time
   with the song; each key lights up in its hand's colour (blue for the right, pink for the
