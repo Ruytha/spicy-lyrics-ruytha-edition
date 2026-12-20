@@ -40,6 +40,10 @@ after an update shows what's new.
 
 ### Fixed
 
+- **Back to the current line, in the corner switch.** The arrow that takes you back to the line being
+  sung used to float on its own beside the Lyrics / Queue switch. It now opens a seat in the switch,
+  drawn like its other buttons. The NPV card, which has no switch, keeps the floating arrow.
+
 - **A way back from music videos.** A song switched to its music video showed no lyrics, and in
   Cinema View and fullscreen Spotify's switch back to the audio is hidden. While a song plays as its
   video, a note button now joins the Lyrics / Queue switch in the corner, and the "Music video lyrics
