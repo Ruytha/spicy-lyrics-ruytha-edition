@@ -1168,3 +1168,85 @@
     scale: 1;
   }
 }
+
+/* ── Hover motion ──
+   Pointing at an icon in the switch gives it a short move of its own, played once as the pointer
+   arrives: the lyrics bubble chatters, the queue lines step along, the arrow nudges toward the line
+   it leads back to, the DJ's mark turns, the audio note hops and the romanization toggle pops.
+   Transforms only, so it stays on the compositor. The icon under the thumb is drawn by the thumb's
+   mask, which doesn't move, so only the other one animates. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* The glyph layers span the whole track; each turns about its own icon's centre. */
+  #SpicyLyricsPage .ViewSwitch .ViewSwitchGlyph_Lyrics > svg {
+    transform-origin: calc(var(--ViewSwitchSize) / 2) 50%;
+  }
+
+  #SpicyLyricsPage .ViewSwitch .ViewSwitchGlyph_Queue > svg {
+    transform-origin: calc(100% - var(--ViewSwitchSize) / 2) 50%;
+  }
+
+  #SpicyLyricsPage .ViewSwitch .ViewSwitchOption[data-view="lyrics"][aria-checked="false"]:hover ~ .ViewSwitchGlyph_Lyrics > svg {
+    animation: SL_PillChatter 480ms var(--ease-out);
+  }
+
+  #SpicyLyricsPage .ViewSwitch .ViewSwitchOption[data-view="queue"][aria-checked="false"]:hover ~ .ViewSwitchGlyph_Queue > svg {
+    animation: SL_PillStep 460ms var(--ease-out);
+  }
+
+  #SpicyLyricsPage .ViewSwitch .ViewSwitchScroll.Visible:hover > svg {
+    animation: SL_PillNudge 520ms var(--ease-out);
+  }
+
+  #SpicyLyricsPage .ContentBox > .ViewSwitch.HasDJ .ViewSwitchDJ:hover > svg {
+    animation: SL_PillTurn 560ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  #SpicyLyricsPage .ContentBox > .ViewSwitch.HasAudioSwitch .ViewSwitchAudio:hover > svg {
+    animation: SL_PillHop 500ms var(--ease-out);
+  }
+
+  #SpicyLyricsPage .ContentBox > .ViewSwitch .ViewSwitchSeat_Romanize > .ViewControl:hover > svg {
+    animation: SL_PillPop 380ms var(--ease-out);
+  }
+}
+
+/* The arrow nudges the way it points: down by default, up while the line is above. */
+#SpicyLyricsPage .ViewSwitch .ViewSwitchScroll {
+  --SL_PillNudge: 3px;
+}
+
+#SpicyLyricsPage .ViewSwitch .ViewSwitchScroll.Above {
+  --SL_PillNudge: -3px;
+}
+
+@keyframes SL_PillChatter {
+  25% { rotate: -9deg; scale: 1.08; }
+  55% { rotate: 6deg; scale: 1.08; }
+  80% { rotate: -2deg; scale: 1.02; }
+}
+
+@keyframes SL_PillStep {
+  35% { translate: 2.5px 0; }
+  60% { translate: -1px 0; }
+}
+
+@keyframes SL_PillNudge {
+  30% { translate: 0 var(--SL_PillNudge); }
+  55% { translate: 0 calc(var(--SL_PillNudge) * -0.35); }
+  78% { translate: 0 calc(var(--SL_PillNudge) * 0.5); }
+}
+
+@keyframes SL_PillTurn {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+
+@keyframes SL_PillHop {
+  30% { translate: 0 -3px; rotate: -10deg; }
+  60% { translate: 0 0.5px; rotate: 4deg; }
+}
+
+@keyframes SL_PillPop {
+  40% { scale: 1.16; }
+  70% { scale: 0.96; }
+}

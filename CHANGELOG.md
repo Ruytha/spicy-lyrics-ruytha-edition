@@ -10,6 +10,11 @@ after an update shows what's new.
 
 ### Added
 
+- **Hover motion in the corner switch.** Pointing at an icon in the Lyrics / Queue switch plays a
+  short move of its own: the lyrics bubble chatters, the queue lines step along, the arrow nudges
+  toward the current line, the DJ mark turns, the audio note hops and the romanization toggle pops.
+  None of it plays with reduced motion on.
+
 - **High Hopes fireworks.** High Hopes by Panic! At The Disco gets a city skyline at night behind
   the lyrics, with searchlights sweeping up and fireworks in time with the song: a few in the verses,
   more through the build, a burst on every beat of the choruses and none in the quiet bridge. The
