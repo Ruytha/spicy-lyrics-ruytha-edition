@@ -4,6 +4,7 @@ import { PageContainer } from "../../components/Pages/PageView.ts";
 import Fullscreen from "../../components/Utils/Fullscreen.ts";
 import { IsPIP } from "../../components/Utils/PopupLyrics.ts";
 import { $appleMusicPlayer } from "../stores.ts";
+import { IsPlaylistPickerOpen } from "../../components/Utils/PlaylistPicker.ts";
 
 // Cinema View and fullscreen draw the player's controls over the cover (NowBar.ts builds
 // them inside .MediaContent). This lifts them off the artwork into a deck under the title,
@@ -121,7 +122,7 @@ function wake() {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
     // Not while a slider is held or the pointer rests on the deck itself.
-    if (page.querySelector(`.${DECK_CLASS}:hover, .${DECK_CLASS} .Dragging`)) {
+    if (page.querySelector(`.${DECK_CLASS}:hover, .${DECK_CLASS} .Dragging`) || IsPlaylistPickerOpen()) {
       wake();
       return;
     }

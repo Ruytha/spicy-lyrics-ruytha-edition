@@ -1,4 +1,5 @@
 import BlobURLMaker from "../../utils/BlobURLMaker.ts";
+import { AttachPlaylistHold } from "./PlaylistPicker.ts";
 import { GetCurrentLyricsContainerInstance } from "../../utils/Lyrics/Applyer/CreateLyricsContainer.ts";
 import { FormatPlaybackTime, SongProgressBar } from "./../../utils/Lyrics/SongProgressBar.ts";
 import { QueueForceScroll, ResetLastLine } from "../../utils/Scrolling/ScrollToActiveLine.ts";
@@ -293,6 +294,8 @@ function OpenNowBar(skipSaving: boolean = false) {
         ActiveHeartMaid.Give(() => {
           HeartElement.removeEventListener("click", onclick);
         });
+        // Holding the heart (or right-clicking it) opens the playlists to save the song to.
+        ActiveHeartMaid.Give(AttachPlaylistHold(HeartElement));
 
         let lastStatus: boolean | null = null;
         ActiveHeartMaid.Give(

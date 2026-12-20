@@ -1,0 +1,205 @@
+/* The list a hold on the heart opens in Cinema View (components/Utils/PlaylistPicker.ts):
+   the line menu's glass, above the heart. It hangs off <body>, above the page's layers. */
+
+body > .SL_PlaylistPicker.SL_PlaylistPicker {
+  position: fixed;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  max-height: min(440px, calc(100vh - 24px));
+  padding: 6px;
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 42%),
+    rgba(22, 24, 36, 0.86);
+  -webkit-backdrop-filter: blur(32px) saturate(1.9);
+  backdrop-filter: blur(32px) saturate(1.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.11),
+    0 2px 8px rgba(0, 0, 0, 0.18),
+    0 22px 48px -16px rgba(0, 0, 0, 0.6);
+  color: rgba(255, 255, 255, 0.88);
+  font-family: var(--ry-font, inherit);
+  opacity: 0;
+  scale: 0.92;
+  transition:
+    opacity 0.14s ease-out,
+    scale 0.3s var(--sl-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+
+body > .SL_PlaylistPicker.SL_PlaylistPicker.Open {
+  opacity: 1;
+  scale: 1;
+}
+
+body > .SL_PlaylistPicker.SL_PlaylistPicker.Closing {
+  opacity: 0;
+  scale: 0.96;
+  transition: opacity 0.12s ease-in, scale 0.12s ease-in;
+  pointer-events: none;
+}
+
+body > .SL_PlaylistPicker .SL_PickerTitle {
+  flex: none;
+  padding: 8px 12px 6px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+body > .SL_PlaylistPicker .SL_PickerList {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+body > .SL_PlaylistPicker .SL_PickerRow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 11px;
+  height: 48px;
+  padding: 0 12px 0 6px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+body > .SL_PlaylistPicker .SL_PickerRow:is(:hover, :focus-visible):not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+body > .SL_PlaylistPicker .SL_PickerRow:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+body > .SL_PlaylistPicker .SL_PickerRow:disabled {
+  cursor: default;
+}
+
+body > .SL_PlaylistPicker .SL_PickerArt {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+body > .SL_PlaylistPicker .SL_PickerArt img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+body > .SL_PlaylistPicker .SL_PickerArt > svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Liked Songs keeps Spotify's own mark: a white heart on the violet-to-blue gradient. */
+body > .SL_PlaylistPicker .SL_PickerLiked {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #450af5, #8e8ee5);
+  color: #fff;
+}
+
+body > .SL_PlaylistPicker .SL_PickerLiked svg {
+  width: 17px;
+  height: 17px;
+}
+
+body > .SL_PlaylistPicker .SL_PickerName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An empty ring, filled and ticked once the song is in the playlist. */
+body > .SL_PlaylistPicker .SL_PickerCheck {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45);
+  color: transparent;
+  transition:
+    background-color 0.18s ease,
+    box-shadow 0.18s ease,
+    color 0.18s ease,
+    scale 0.3s var(--sl-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+
+body > .SL_PlaylistPicker .SL_PickerCheck svg {
+  width: 14px;
+  height: 14px;
+}
+
+body > .SL_PlaylistPicker .SL_PickerRow[aria-checked="true"] .SL_PickerCheck {
+  background: #fff;
+  box-shadow: none;
+  color: rgb(22, 24, 36);
+}
+
+/* Not known yet, or being saved: the ring pulses. */
+body > .SL_PlaylistPicker .SL_PickerRow.Loading .SL_PickerCheck {
+  animation: SL_PickerPulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes SL_PickerPulse {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.7;
+  }
+}
+
+body > .SL_PlaylistPicker .SL_PickerEmpty {
+  padding: 10px 12px 12px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 13.5px;
+}
+
+/* The heart dips as the hold fires, so the press reads as having done something. */
+#SpicyLyricsPage .NowBar .Heart.SL_HeartHeld {
+  scale: 0.86;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body > .SL_PlaylistPicker.SL_PlaylistPicker {
+    scale: 1;
+    transition: opacity 0.12s ease-out;
+  }
+  body > .SL_PlaylistPicker .SL_PickerRow.Loading .SL_PickerCheck {
+    animation: none;
+    opacity: 0.45;
+  }
+}

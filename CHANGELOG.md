@@ -10,6 +10,9 @@ after an update shows what's new.
 
 ### Added
 
+- **Save to playlists from the heart.** In Cinema View, hold the heart (or right-click it) to open
+  Liked Songs and your playlists, ticked where the song already is. Tap one to add or remove the song.
+  A quick tap still just likes it.
 - **DJ button in Cinema View.** While Spotify's DJ plays, a DJ button joins the Lyrics / Queue
   switch in the corner. Press it to get different DJ picks, like Spotify's own button in the playback bar.
 - **Animated covers in Spotify itself.** When an album has an Apple Music animated cover, it now
