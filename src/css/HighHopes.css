@@ -1,0 +1,96 @@
+/*
+ * High Hopes (components/DynamicBG/HighHopes.ts): a city at night with searchlights and
+ * fireworks over the background, a gold glow on the playing lyric, and a banner when the
+ * song starts.
+ */
+
+#SpicyLyricsPage .ContentBox > canvas.SL_HighHopesSky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Above the background, under the lyrics (4) and the cover side (10). */
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+#SpicyLyricsPage .ContentBox > canvas.SL_HighHopesSky.Visible {
+  opacity: 1;
+}
+
+/* The playing line glows warm gold, like it's lit by the fireworks. The doubled id outranks
+   Lyric Glow's rule (RuythaPage.css). */
+#SpicyLyricsPage#SpicyLyricsPage.HighHopes.AmllLyrics .amll-lyric-player [class*="_lyricMainLine"][class*="_active"],
+#SpicyLyricsPage#SpicyLyricsPage.HighHopes.SpicyRenderer:not(.AmllLyrics) .LyricsContainer .LyricsContent .line.Active {
+  filter: drop-shadow(0 0 10px rgba(255, 196, 90, 0.55)) drop-shadow(0 0 2px rgba(255, 226, 160, 0.6));
+}
+
+#SpicyLyricsPage .SL_HighHopesBanner {
+  position: absolute;
+  top: 104px;
+  left: 50%;
+  z-index: 103;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 18px 9px 14px;
+  border-radius: 999px;
+  color: #ffcf5a;
+  background: rgba(8, 10, 24, 0.55);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 207, 90, 0.3),
+    0 12px 32px -12px rgba(255, 170, 60, 0.55);
+  translate: -50% 0;
+  pointer-events: none;
+  animation: SL_HighHopesBannerIn 0.7s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+#SpicyLyricsPage .SL_HighHopesBanner.Leaving {
+  animation: SL_HighHopesBannerOut 0.7s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+#SpicyLyricsPage .SL_HighHopesBanner svg {
+  animation: SL_HighHopesSpark 1.6s ease-in-out infinite;
+}
+
+#SpicyLyricsPage .SL_HighHopesBanner_Title {
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  background: linear-gradient(90deg, #ffcf5a, #fff0c2, #ff6f91, #ffcf5a);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: SL_HighHopesShift 4s linear infinite;
+}
+
+@keyframes SL_HighHopesBannerIn {
+  from { opacity: 0; translate: -50% 10px; filter: blur(6px); }
+  to { opacity: 1; translate: -50% 0; filter: blur(0); }
+}
+
+@keyframes SL_HighHopesBannerOut {
+  to { opacity: 0; translate: -50% -12px; filter: blur(6px); }
+}
+
+@keyframes SL_HighHopesSpark {
+  50% { scale: 0.8; opacity: 0.7; }
+}
+
+@keyframes SL_HighHopesShift {
+  to { background-position: 300% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #SpicyLyricsPage .SL_HighHopesBanner,
+  #SpicyLyricsPage .SL_HighHopesBanner.Leaving,
+  #SpicyLyricsPage .SL_HighHopesBanner svg,
+  #SpicyLyricsPage .SL_HighHopesBanner_Title {
+    animation: none;
+  }
+}

@@ -13,6 +13,7 @@ import {
   $bgSaturation,
   $ruythaSpotlight,
   $tameImpalaMode,
+  $highHopesMode,
   $showNpvDynamicBg,
   BACKGROUND_STYLES,
   type BackgroundStyle,
@@ -179,6 +180,16 @@ const groups: GroupDef[] = [
         keywords: "tame impala kevin parker currents psychedelic effect lines artist",
         Control: ({ label }) => (
           <Toggle label={label} checked={useStore($tameImpalaMode)} onChange={(v) => $tameImpalaMode.set(v)} />
+        ),
+      },
+      {
+        id: "highHopesMode",
+        label: "High Hopes Fireworks",
+        description:
+          "High Hopes by Panic! At The Disco gets a city skyline at night behind the lyrics, with searchlights and fireworks in time with the song, and a gold glow on the playing lyric.",
+        keywords: "high hopes panic at the disco fireworks skyline city song effect",
+        Control: ({ label }) => (
+          <Toggle label={label} checked={useStore($highHopesMode)} onChange={(v) => $highHopesMode.set(v)} />
         ),
       },
       {

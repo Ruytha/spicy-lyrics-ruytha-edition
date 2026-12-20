@@ -10,6 +10,11 @@ after an update shows what's new.
 
 ### Added
 
+- **High Hopes fireworks.** High Hopes by Panic! At The Disco gets a city skyline at night behind
+  the lyrics, with searchlights sweeping up and fireworks in time with the song: a few in the verses,
+  more through the build, a burst on every beat of the choruses and none in the quiet bridge. The
+  playing lyric glows gold. Turn it off in Settings > Background > High Hopes Fireworks.
+
 - **Save to playlists from the heart.** In Cinema View, hold the heart (or right-click it) to open
   Liked Songs and your playlists, ticked where the song already is. Tap one to add or remove the song.
   A quick tap still just likes it.

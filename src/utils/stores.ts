@@ -213,6 +213,8 @@ export const $ruythaSpotlight = persistAtom<boolean>("ruythaSpotlight", true);
 // Songs by Tame Impala (or written by Kevin Parker) get the Currents line field and a
 // red/cyan split on the playing lyric.
 export const $tameImpalaMode = persistAtom<boolean>("tameImpalaMode", true);
+// High Hopes by Panic! At The Disco gets a night skyline with searchlights and fireworks on the beat.
+export const $highHopesMode = persistAtom<boolean>("highHopesMode", true);
 // Background render controls, applied on top of whichever style is picked. Percentages:
 // 100 is the style as designed. Bloom adds a glow on the bright parts (0 is off).
 export const $bgBrightness = persistAtom<number>("bgBrightness", 100);
