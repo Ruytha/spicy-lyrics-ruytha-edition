@@ -842,19 +842,20 @@
 }
 
 /* Each button sits against the capsule's outer edge, with the gap toward the track. */
-#SpicyLyricsPage .ViewSwitch :is(.ViewSwitchSeat_Romanize, .ViewSwitchSeat_Audio, .ViewSwitchSeat_DJ),
+#SpicyLyricsPage .ViewSwitch :is(.ViewSwitchSeat_Romanize, .ViewSwitchSeat_Audio, .ViewSwitchSeat_DJ, .ViewSwitchSeat_Panel),
 #SpicyLyricsPage.NowBarSide__Right:not(.CompactMode, .ForcedCompactMode) .ViewSwitch .ViewSwitchSeat_Scroll {
   justify-content: flex-end;
 }
 
-#SpicyLyricsPage.NowBarSide__Right:not(.CompactMode, .ForcedCompactMode) .ViewSwitch :is(.ViewSwitchSeat_Romanize, .ViewSwitchSeat_Audio, .ViewSwitchSeat_DJ) {
+#SpicyLyricsPage.NowBarSide__Right:not(.CompactMode, .ForcedCompactMode) .ViewSwitch :is(.ViewSwitchSeat_Romanize, .ViewSwitchSeat_Audio, .ViewSwitchSeat_DJ, .ViewSwitchSeat_Panel) {
   justify-content: flex-start;
 }
 
 #SpicyLyricsPage .ViewSwitch.HasScroll:not([data-view="queue"]) .ViewSwitchSeat_Scroll,
 #SpicyLyricsPage.Lyrics_RomanizationAvailable.SpicyRenderer .ViewSwitch .ViewSwitchSeat_Romanize,
 #SpicyLyricsPage .ViewSwitch.HasAudioSwitch .ViewSwitchSeat_Audio,
-#SpicyLyricsPage .ViewSwitch.HasDJ .ViewSwitchSeat_DJ {
+#SpicyLyricsPage .ViewSwitch.HasDJ .ViewSwitchSeat_DJ,
+#SpicyLyricsPage .ViewSwitch.HasPanel .ViewSwitchSeat_Panel {
   /* One button and the capsule's gap. */
   width: calc(var(--ViewSwitchSize) * 1.2);
   transition-delay: 0s;
@@ -1107,7 +1108,7 @@
    (DJButton.ts); while a song plays as its music video, a switch back to the audio takes the seat
    beside it (AudioSwitch.ts). Both are drawn like the switch's other glyphs. It grows in with the seat and leaves
    faster, like the romanization toggle. */
-#SpicyLyricsPage .ContentBox > .ViewSwitch :is(.ViewSwitchDJ, .ViewSwitchAudio) {
+#SpicyLyricsPage .ContentBox > .ViewSwitch :is(.ViewSwitchDJ, .ViewSwitchAudio, .ViewSwitchPanel) {
   display: grid;
   place-items: center;
   flex: none;
@@ -1130,7 +1131,8 @@
 }
 
 #SpicyLyricsPage .ContentBox > .ViewSwitch.HasAudioSwitch .ViewSwitchAudio,
-#SpicyLyricsPage .ContentBox > .ViewSwitch.HasDJ .ViewSwitchDJ {
+#SpicyLyricsPage .ContentBox > .ViewSwitch.HasDJ .ViewSwitchDJ,
+#SpicyLyricsPage .ContentBox > .ViewSwitch.HasPanel .ViewSwitchPanel {
   opacity: 1;
   scale: 1;
   transition:
@@ -1142,13 +1144,14 @@
 
 @media (hover: hover) and (pointer: fine) {
   #SpicyLyricsPage .ContentBox > .ViewSwitch.HasAudioSwitch .ViewSwitchAudio:hover,
-  #SpicyLyricsPage .ContentBox > .ViewSwitch.HasDJ .ViewSwitchDJ:hover {
+  #SpicyLyricsPage .ContentBox > .ViewSwitch.HasDJ .ViewSwitchDJ:hover,
+  #SpicyLyricsPage .ContentBox > .ViewSwitch.HasPanel .ViewSwitchPanel:hover {
     background: rgba(255, 255, 255, 0.12);
     color: #fff;
   }
 }
 
-#SpicyLyricsPage .ContentBox > .ViewSwitch :is(.ViewSwitchDJ, .ViewSwitchAudio):focus-visible {
+#SpicyLyricsPage .ContentBox > .ViewSwitch :is(.ViewSwitchDJ, .ViewSwitchAudio, .ViewSwitchPanel):focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
@@ -1162,8 +1165,15 @@
   pointer-events: none;
 }
 
+/* The panel glyph is stroked like the lyrics and queue glyphs, so it takes their size. */
+#SpicyLyricsPage .ContentBox > .ViewSwitch .ViewSwitchPanel svg {
+  width: 50%;
+  height: 50%;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  #SpicyLyricsPage .ContentBox > .ViewSwitch :is(.ViewSwitchDJ, .ViewSwitchAudio) {
+  #SpicyLyricsPage .ContentBox > .ViewSwitch :is(.ViewSwitchDJ, .ViewSwitchAudio, .ViewSwitchPanel) {
     transition: opacity 0.2s ease;
     scale: 1;
   }
@@ -1172,7 +1182,8 @@
 /* ── Hover motion ──
    Pointing at an icon in the switch gives it a short move of its own, played once as the pointer
    arrives: the lyrics bubble chatters, the queue lines step along, the arrow nudges toward the line
-   it leads back to, the DJ's mark turns, the audio note hops and the romanization toggle pops.
+   it leads back to, the DJ's mark turns, the audio note hops, the panel button slides toward the panel and the
+   romanization toggle pops.
    Transforms only, so it stays on the compositor. The icon under the thumb is drawn by the thumb's
    mask, which doesn't move, so only the other one animates. */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -1203,6 +1214,10 @@
 
   #SpicyLyricsPage .ContentBox > .ViewSwitch.HasAudioSwitch .ViewSwitchAudio:hover > svg {
     animation: SL_PillHop 500ms var(--ease-out);
+  }
+
+  #SpicyLyricsPage .ContentBox > .ViewSwitch.HasPanel .ViewSwitchPanel:hover > svg {
+    animation: SL_PillStep 460ms var(--ease-out);
   }
 
   #SpicyLyricsPage .ContentBox > .ViewSwitch .ViewSwitchSeat_Romanize > .ViewControl:hover > svg {

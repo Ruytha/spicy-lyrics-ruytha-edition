@@ -1629,7 +1629,7 @@ function BuildSwitch(doc: Document): HTMLElement {
   )}${LayerSvg("ViewSwitchGlyph ViewSwitchGlyph_Queue", Strokes(queue, "currentColor"))}${LayerSvg(
     "ViewSwitchThumb",
     `<mask id="${mask}" maskUnits="userSpaceOnUse" x="${-BLEED}" y="${-BLEED}" width="${SWITCH_WIDTH + BLEED * 2}" height="${48 + BLEED * 2}">${Plate(`fill="#fff"`)}${Strokes(lyrics + queue, "#000")}</mask>${Plate(`fill="#fff" mask="url(#${mask})"`)}`
-  )}</div><div class="ViewSwitchSeat ViewSwitchSeat_Romanize"></div><div class="ViewSwitchSeat ViewSwitchSeat_Audio"></div><div class="ViewSwitchSeat ViewSwitchSeat_DJ"></div>`;
+  )}</div><div class="ViewSwitchSeat ViewSwitchSeat_Romanize"></div><div class="ViewSwitchSeat ViewSwitchSeat_Audio"></div><div class="ViewSwitchSeat ViewSwitchSeat_DJ"></div><div class="ViewSwitchSeat ViewSwitchSeat_Panel"></div>`;
 
   const options = [...root.querySelectorAll<HTMLButtonElement>(".ViewSwitchOption")];
   const pick = (view: string | undefined) => {

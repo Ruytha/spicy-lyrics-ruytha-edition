@@ -10,6 +10,10 @@ after an update shows what's new.
 
 ### Added
 
+- **Back to the Now Playing panel from Cinema View.** In Cinema View and fullscreen, the corner
+  switch has a panel button at its outer end. It closes the view and opens Spotify's Now Playing
+  panel (credits, the artist, what plays next) beside the lyrics page.
+
 - **Hover motion in the corner switch.** Pointing at an icon in the Lyrics / Queue switch plays a
   short move of its own: the lyrics bubble chatters, the queue lines step along, the arrow nudges
   toward the current line, the DJ mark turns, the audio note hops and the romanization toggle pops.
