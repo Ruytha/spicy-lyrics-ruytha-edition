@@ -35,8 +35,11 @@ aside.NowPlayingView.spicy-dynamic-bg-in-this
   will-change: transform;
 }
 
+/* Leaving Cinema View or fullscreen: a short fade over the view underneath. The class is
+   dropped once the page is back in place, so it reappears there at full opacity at once. */
 #SpicyLyricsPage.frame_F_Exit {
-  transform: translateY(100%);
+  opacity: 0;
+  transition: opacity 0.22s cubic-bezier(0.4, 0, 1, 1);
 }
 
 #SpicyLyricsPage.UseSpicyFont,

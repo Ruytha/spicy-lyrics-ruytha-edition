@@ -35,6 +35,9 @@ after an update shows what's new.
 
 ### Fixed
 
+- **Quicker close.** Leaving Cinema View or fullscreen now fades out in a quarter of a second
+  instead of sliding down off the screen.
+
 - **Centred at rest in Cinema View.** When the controls fade, the cover and title glide down to
   the middle of the screen instead of sitting high, and glide back when you move the mouse.
 - **Prefer the Animated Cover works with Canvas Stage.** Turning it off now brings back each

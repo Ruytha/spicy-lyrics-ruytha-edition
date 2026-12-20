@@ -593,7 +593,8 @@ function Close(isPip: boolean = false): Promise<boolean> {
 
   const run = async () => {
     try {
-      await new Promise((r) => setTimeout(r, 650));
+      // Matches the fade on .frame_F_Exit in default.css.
+      await new Promise((r) => setTimeout(r, 240));
     } finally {
       document.body.style.removeProperty("pointer-events");
     }
