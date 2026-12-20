@@ -311,6 +311,39 @@ function clearNativeChromeInsets(page: HTMLElement) {
   for (const name of NATIVE_CHROME_VARS) page.style.removeProperty(name);
 }
 
+/* Spotify sizes the strip behind its window buttons to the global nav: 64 px, scaled by its zoom
+   level (each 100 steps is 1.2x). Over Cinema View the nav is gone and the full-height strip shows
+   as a dark box, so the strip is shrunk while the page covers the window and restored on close. */
+const TITLEBAR_HEIGHT = 64;
+const COMPACT_TITLEBAR_HEIGHT = 42;
+let titlebarCompact = false;
+
+// Writes land in call order even though the zoom level is read asynchronously.
+let titlebarWrite: Promise<void> = Promise.resolve();
+
+function setNativeTitlebarHeight(height: number) {
+  const platform = Spicetify.Platform as any;
+  titlebarWrite = titlebarWrite
+    .then(async () => {
+      const level = Number(await platform?.ZoomAPI?.getZoomLevel?.()) || 0;
+      await platform?.ControlMessageAPI?.setTitlebarHeight?.(
+        Math.round(height * Math.pow(1.2, level / 100))
+      );
+    })
+    .catch(() => {});
+}
+
+function compactNativeTitlebar() {
+  titlebarCompact = true;
+  setNativeTitlebarHeight(COMPACT_TITLEBAR_HEIGHT);
+}
+
+function restoreNativeTitlebar() {
+  if (!titlebarCompact) return;
+  titlebarCompact = false;
+  setNativeTitlebarHeight(TITLEBAR_HEIGHT);
+}
+
 function showMainElement() {
   SetKawarpSuspended("npvbg", false);
   const mainElement = document.querySelector<HTMLElement>("#main");
@@ -452,6 +485,7 @@ function Open(skipDocumentFullscreen: boolean = false, moveElement: boolean = tr
       }
 
       if (!IsPIP) {
+        compactNativeTitlebar();
         syncNativeChromeInsets(SpicyPage);
         // Resize fires on every pointer move of a window drag; one measure per frame is enough.
         let syncFrame: number | null = null;
@@ -476,6 +510,10 @@ function Open(skipDocumentFullscreen: boolean = false, moveElement: boolean = tr
             if (next === zoom) return;
             zoom = next;
             sync();
+            // Spotify sets the full strip height again for the new zoom.
+            setTimeout(() => {
+              if (titlebarCompact) setNativeTitlebarHeight(COMPACT_TITLEBAR_HEIGHT);
+            }, 100);
           });
           zoomObserver.observe(root, { attributes: true, attributeFilter: ["style"] });
           signal.addEventListener("abort", () => zoomObserver.disconnect());
@@ -525,6 +563,7 @@ function finishClose(SpicyPage: HTMLElement, transfer: boolean) {
   }
   SpicyPage.classList.remove("Fullscreen", "frame_F_Exit");
   clearNativeChromeInsets(SpicyPage);
+  restoreNativeTitlebar();
 
   // Compact mode only exists in fullscreen. Its styles don't depend on the
   // Fullscreen class, so left on, the page keeps the compact header after
@@ -586,6 +625,7 @@ function Close(isPip: boolean = false): Promise<boolean> {
   }
 
   showMainElement();
+  restoreNativeTitlebar();
 
   // Apply exit animation and block all interaction for its duration
   SpicyPage.classList.add("frame_F_Exit");

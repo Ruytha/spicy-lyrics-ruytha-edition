@@ -35,6 +35,9 @@ after an update shows what's new.
 
 ### Fixed
 
+- **Smaller window buttons in Cinema View.** The minimise, maximise and close buttons shrink
+  while Cinema View is open, so they no longer sit on a dark box over the page.
+
 - **Quicker close.** Leaving Cinema View or fullscreen now fades out in a quarter of a second
   instead of sliding down off the screen.
 
