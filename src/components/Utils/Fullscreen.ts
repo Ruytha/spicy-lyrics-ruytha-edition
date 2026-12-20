@@ -342,6 +342,24 @@ function restoreNativeTitlebar() {
   if (!titlebarCompact) return;
   titlebarCompact = false;
   setNativeTitlebarHeight(TITLEBAR_HEIGHT);
+  setNativeButtonsShown(true);
+}
+
+let nativeButtonsHidden = false;
+
+function setNativeButtonsShown(shown: boolean) {
+  if (nativeButtonsHidden === !shown) return;
+  nativeButtonsHidden = !shown;
+  const client = (Spicetify.Platform as any)?.ControlMessageAPI?._updateUiClient;
+  titlebarWrite = titlebarWrite
+    .then(() => client?.setButtonsVisibility?.({ showButtons: shown }))
+    .catch(() => {});
+}
+
+/** Hides Spotify's window buttons while Cinema View rests (PlayerDeck.ts) and shows them on wake. */
+export function SetNativeButtonsIdle(idle: boolean) {
+  if (idle && !titlebarCompact) return;
+  setNativeButtonsShown(!idle);
 }
 
 function showMainElement() {

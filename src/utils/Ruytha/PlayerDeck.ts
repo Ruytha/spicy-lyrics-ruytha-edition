@@ -1,7 +1,7 @@
 import "../../css/RuythaDeck.css";
 import Global from "../../components/Global/Global.ts";
 import { PageContainer } from "../../components/Pages/PageView.ts";
-import Fullscreen from "../../components/Utils/Fullscreen.ts";
+import Fullscreen, { SetNativeButtonsIdle } from "../../components/Utils/Fullscreen.ts";
 import { IsPIP } from "../../components/Utils/PopupLyrics.ts";
 import { $appleMusicPlayer } from "../stores.ts";
 import { IsPlaylistPickerOpen } from "../../components/Utils/PlaylistPicker.ts";
@@ -73,6 +73,8 @@ export function SyncPlayerDeck() {
     wake();
     return;
   }
+  clearTimeout(idleTimer);
+  SetNativeButtonsIdle(false);
 
   // Back onto the cover, in the order NowBar.ts appends them.
   if (overlay) {
@@ -87,6 +89,7 @@ export function SyncPlayerDeck() {
 export function RemovePlayerDeck() {
   PageContainer?.querySelector(`.${DECK_CLASS}`)?.remove();
   PageContainer?.classList.remove(PAGE_CLASS, APPLE_CLASS);
+  SetNativeButtonsIdle(false);
 }
 
 $appleMusicPlayer.listen(() => SyncPlayerDeck());
@@ -119,6 +122,7 @@ function wake() {
   const page = PageContainer;
   if (!page?.classList.contains(PAGE_CLASS)) return;
   page.classList.add("SL_DeckAwake");
+  SetNativeButtonsIdle(false);
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
     // Not while a slider is held or the pointer rests on the deck itself.
@@ -135,6 +139,8 @@ function wake() {
       page.style.setProperty("--SL_DeckRestShift", `${Math.max(0, Math.round(hidden / 2))}px`);
     }
     page.classList.remove("SL_DeckAwake");
+    // The window buttons fade with the deck and come back with the mouse.
+    SetNativeButtonsIdle(true);
   }, IDLE_MS);
 }
 
@@ -143,4 +149,5 @@ Global.Event.listen("page:destroy", () => {
   observer = null;
   watched = null;
   clearTimeout(idleTimer);
+  SetNativeButtonsIdle(false);
 });
