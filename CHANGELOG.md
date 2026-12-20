@@ -10,6 +10,8 @@ after an update shows what's new.
 
 ### Added
 
+- **DJ button in Cinema View.** While Spotify's DJ plays, a button in the DJ's colour sits
+  beside the heart. Press it to get different DJ picks, like Spotify's own button in the playback bar.
 - **Animated covers in Spotify itself.** When an album has an Apple Music animated cover, it now
   plays on that album's page header and on the Now Playing sidebar's cover. Turn it off in Settings >
   Experiments > Animated Covers in Spotify.
