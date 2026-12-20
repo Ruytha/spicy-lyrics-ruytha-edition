@@ -321,18 +321,19 @@ let titlebarCompact = false;
 // Writes land in call order even though the zoom level is read asynchronously.
 let titlebarWrite: Promise<void> = Promise.resolve();
 
+const zoomScale = async () => {
+  const level = Number(await (Spicetify.Platform as any)?.ZoomAPI?.getZoomLevel?.()) || 0;
+  return Math.pow(1.2, level / 100);
+};
+
+const writeTitlebarHeight = (height: number) =>
+  (Spicetify.Platform as any)?.ControlMessageAPI?.setTitlebarHeight?.(Math.round(height));
+
 function setNativeTitlebarHeight(height: number) {
-  const platform = Spicetify.Platform as any;
   titlebarWrite = titlebarWrite
-    .then(async () => {
-      const level = Number(await platform?.ZoomAPI?.getZoomLevel?.()) || 0;
-      await platform?.ControlMessageAPI?.setTitlebarHeight?.(
-        Math.round(height * Math.pow(1.2, level / 100))
-      );
-    })
+    .then(async () => writeTitlebarHeight(height * (await zoomScale())))
     .catch(() => {});
 }
-
 function compactNativeTitlebar() {
   titlebarCompact = true;
   setNativeTitlebarHeight(COMPACT_TITLEBAR_HEIGHT);
@@ -347,12 +348,41 @@ function restoreNativeTitlebar() {
 
 let nativeButtonsHidden = false;
 
+/* Spotify can only show or hide its window buttons, with no fade. In Cinema View they shrink with
+   the strip down to a sliver before hiding, and grow back from it after showing, so they ease out
+   and in instead of popping. */
+const BUTTONS_SLIVER_HEIGHT = 12;
+const BUTTONS_EASE_MS = 200;
+const BUTTONS_EASE_STEPS = 8;
+
+async function easeTitlebarHeight(from: number, to: number) {
+  const scale = await zoomScale();
+  for (let i = 1; i <= BUTTONS_EASE_STEPS; i++) {
+    const t = i / BUTTONS_EASE_STEPS;
+    const eased = 1 - Math.pow(1 - t, 3);
+    await writeTitlebarHeight((from + (to - from) * eased) * scale);
+    await new Promise((r) => setTimeout(r, BUTTONS_EASE_MS / BUTTONS_EASE_STEPS));
+  }
+}
+
 function setNativeButtonsShown(shown: boolean) {
   if (nativeButtonsHidden === !shown) return;
   nativeButtonsHidden = !shown;
   const client = (Spicetify.Platform as any)?.ControlMessageAPI?._updateUiClient;
+  const show = (on: boolean) => client?.setButtonsVisibility?.({ showButtons: on });
+  const animate =
+    titlebarCompact && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   titlebarWrite = titlebarWrite
-    .then(() => client?.setButtonsVisibility?.({ showButtons: shown }))
+    .then(async () => {
+      if (!animate) return show(shown);
+      if (shown) {
+        await show(true);
+        await easeTitlebarHeight(BUTTONS_SLIVER_HEIGHT, COMPACT_TITLEBAR_HEIGHT);
+      } else {
+        await easeTitlebarHeight(COMPACT_TITLEBAR_HEIGHT, BUTTONS_SLIVER_HEIGHT);
+        await show(false);
+      }
+    })
     .catch(() => {});
 }
 
