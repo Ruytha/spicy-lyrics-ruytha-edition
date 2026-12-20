@@ -125,6 +125,14 @@ function wake() {
       wake();
       return;
     }
+    // Resting hides everything under the title; the block glides down by half of that so the
+    // cover and title sit centred (RuythaDeck.css), and back up when the mouse moves again.
+    const header = page.querySelector<HTMLElement>(".ContentBox .NowBar .Header");
+    const meta = header?.querySelector<HTMLElement>(":scope > .Metadata");
+    if (header && meta) {
+      const hidden = header.getBoundingClientRect().bottom - meta.getBoundingClientRect().bottom;
+      page.style.setProperty("--SL_DeckRestShift", `${Math.max(0, Math.round(hidden / 2))}px`);
+    }
     page.classList.remove("SL_DeckAwake");
   }, IDLE_MS);
 }

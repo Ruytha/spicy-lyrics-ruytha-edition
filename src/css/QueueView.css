@@ -1103,8 +1103,8 @@
 
 /* ── DJ ──
    While Spotify's DJ plays, its "different picks" button takes the seat at the corner end
-   (DJButton.ts): a disc in the DJ's colour with its icon, as in Spotify's playback bar. It grows
-   in with the seat and leaves faster, like the romanization toggle. */
+   (DJButton.ts), drawn like the switch's other glyphs. It grows in with the seat and leaves
+   faster, like the romanization toggle. */
 #SpicyLyricsPage .ContentBox > .ViewSwitch .ViewSwitchDJ {
   display: grid;
   place-items: center;
@@ -1115,14 +1115,16 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--DJColor, rgb(10, 89, 184));
+  background: transparent;
+  color: inherit;
   cursor: pointer;
   opacity: 0;
   scale: 0.8;
   transition:
     opacity 120ms var(--ease-out),
     scale 150ms var(--ease-out),
-    filter 0.2s ease;
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 #SpicyLyricsPage .ContentBox > .ViewSwitch.HasDJ .ViewSwitchDJ {
@@ -1131,21 +1133,28 @@
   transition:
     opacity 180ms var(--ease-out) 110ms,
     scale 260ms var(--ease-out) 60ms,
-    filter 0.2s ease;
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
-#SpicyLyricsPage .ContentBox > .ViewSwitch.HasDJ .ViewSwitchDJ:hover {
-  filter: brightness(1.15);
+@media (hover: hover) and (pointer: fine) {
+  #SpicyLyricsPage .ContentBox > .ViewSwitch.HasDJ .ViewSwitchDJ:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
 }
 
 #SpicyLyricsPage .ContentBox > .ViewSwitch .ViewSwitchDJ:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline: 2px solid #fff;
   outline-offset: 2px;
 }
 
+/* Spotify's glyph is filled on a 16-unit grid; at this size it weighs as much as the
+   stroked lyrics and queue glyphs. */
 #SpicyLyricsPage .ContentBox > .ViewSwitch .ViewSwitchDJ svg {
-  width: 46%;
-  height: 46%;
+  width: 40%;
+  height: 40%;
+  fill: currentColor;
   pointer-events: none;
 }
 

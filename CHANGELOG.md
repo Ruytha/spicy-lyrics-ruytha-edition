@@ -10,7 +10,7 @@ after an update shows what's new.
 
 ### Added
 
-- **DJ button in Cinema View.** While Spotify's DJ plays, a blue DJ button joins the Lyrics / Queue
+- **DJ button in Cinema View.** While Spotify's DJ plays, a DJ button joins the Lyrics / Queue
   switch in the corner. Press it to get different DJ picks, like Spotify's own button in the playback bar.
 - **Animated covers in Spotify itself.** When an album has an Apple Music animated cover, it now
   plays on that album's page header and on the Now Playing sidebar's cover. Turn it off in Settings >
@@ -32,6 +32,8 @@ after an update shows what's new.
 
 ### Fixed
 
+- **Centred at rest in Cinema View.** When the controls fade, the cover and title glide down to
+  the middle of the screen instead of sitting high, and glide back when you move the mouse.
 - **Prefer the Animated Cover works with Canvas Stage.** Turning it off now brings back each
   song's Spotify Canvas on the stage; the animated cover then fills the stage only for songs without
   a Canvas. It's on by default, which keeps the stage as it was.

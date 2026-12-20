@@ -353,6 +353,24 @@
   pointer-events: none;
 }
 
+/* At rest the hidden controls still hold their room, which would leave the cover and title
+   high with a gap below. The header glides down by half that room (measured in PlayerDeck.ts)
+   so what shows is centred, and glides back as the controls return. A transform, so nothing
+   reflows and the lyrics beside it stay put. */
+#SpicyLyricsPage.SL_DeckLayout .ContentBox .NowBar .Header {
+  transition: translate 0.9s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+#SpicyLyricsPage.SL_DeckLayout:not(.SL_DeckAwake) .ContentBox .NowBar .Header {
+  translate: 0 var(--SL_DeckRestShift, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #SpicyLyricsPage.SL_DeckLayout .ContentBox .NowBar .Header {
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #SpicyLyricsPage#SpicyLyricsPage.SL_DeckLayout .ContentBox .NowBar,
   #SpicyLyricsPage.SL_DeckLayout .ContentBox .NowBar .Header > :is(.Timeline, .SL_Deck) {
