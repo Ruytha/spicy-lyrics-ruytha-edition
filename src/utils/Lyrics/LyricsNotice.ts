@@ -4,6 +4,7 @@ import Fullscreen from "../../components/Utils/Fullscreen.ts";
 import { CloseNowBar, OpenNowBar, SyncNowBarSide } from "../../components/Utils/NowBar.ts";
 import { BuildBugReport, CopyText, DISCORD_INVITE_URL } from "../BugReport.ts";
 import { IsQueueOpen } from "../../components/Utils/QueueView.ts";
+import { CanSwitchToAudio, SwitchToAudio } from "../Ruytha/AudioSwitch.ts";
 import { $autoCoverOnly, $coverOnlyMode, $showNoLyricsNotice } from "../stores.ts";
 import { $isNowBarOpen } from "../uiState.ts";
 
@@ -17,6 +18,8 @@ type NoticeCopy = {
    * are working as designed (DJ, podcasts, local files...) would just be noise.
    */
   report?: boolean;
+  /** Offer "Switch to audio" while the song plays as its music video. */
+  switchToAudio?: boolean;
 };
 
 const NOTICES: Record<string, NoticeCopy> = {
@@ -70,6 +73,7 @@ const NOTICES: Record<string, NoticeCopy> = {
   "video-track": {
     title: "Music video lyrics aren't supported yet",
     body: "Lyrics only work on regular audio tracks for now. Switch this song to its audio version to see them.",
+    switchToAudio: true,
   },
   "episode-track": {
     title: "Podcast episodes don't have lyrics",
@@ -244,6 +248,7 @@ const ICONS = {
   copy: `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.25" y="5.25" width="8" height="8" rx="2"/><path d="M10.75 5.25V4.5a1.75 1.75 0 0 0-1.75-1.75H4.5A1.75 1.75 0 0 0 2.75 4.5V9a1.75 1.75 0 0 0 1.75 1.75h.75"/></svg>`,
   check: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.25 8.5l3 3 6.5-7" pathLength="1"/></svg>`,
   retry: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.25 8a5.25 5.25 0 1 1-1.54-3.71"/><path d="M13.25 2.75v3h-3"/></svg>`,
+  note: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 11.75V3.5l6.75-1.5v8.25"/><circle cx="4.75" cy="11.75" r="1.75"/><circle cx="11.5" cy="10.25" r="1.75"/></svg>`,
   chat: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 4.5c0-.97.78-1.75 1.75-1.75h7c.97 0 1.75.78 1.75 1.75v5c0 .97-.78 1.75-1.75 1.75H7l-3 2.5v-2.5h.5a1.75 1.75 0 0 1-1.75-1.75z"/></svg>`,
 };
 
@@ -303,6 +308,12 @@ export function BuildLyricsNotice(
 
   const actions = document.createElement("div");
   actions.className = "notice-actions";
+
+  if (copy.switchToAudio && CanSwitchToAudio()) {
+    const audio = makeButton(ICONS.note, "Switch to audio", true);
+    audio.addEventListener("click", SwitchToAudio, { signal });
+    actions.appendChild(audio);
+  }
 
   if (copy.retry) {
     const retry = makeButton(ICONS.retry, "Try again", true);

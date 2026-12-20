@@ -40,6 +40,11 @@ after an update shows what's new.
 
 ### Fixed
 
+- **A way back from music videos.** A song switched to its music video showed no lyrics, and in
+  Cinema View and fullscreen Spotify's switch back to the audio is hidden. While a song plays as its
+  video, a note button now joins the Lyrics / Queue switch in the corner, and the "Music video lyrics
+  aren't supported yet" notice has a Switch to audio button. Either one switches it back.
+
 - **Smaller window buttons in Cinema View.** The minimise, maximise and close buttons shrink
   while Cinema View is open, so they no longer sit on a dark box over the page. They shrink
   away with the controls when the mouse rests, and grow back when it moves.

@@ -842,17 +842,18 @@
 }
 
 /* Each button sits against the capsule's outer edge, with the gap toward the track. */
-#SpicyLyricsPage .ViewSwitch :is(.ViewSwitchSeat_Romanize, .ViewSwitchSeat_DJ),
+#SpicyLyricsPage .ViewSwitch :is(.ViewSwitchSeat_Romanize, .ViewSwitchSeat_Audio, .ViewSwitchSeat_DJ),
 #SpicyLyricsPage.NowBarSide__Right:not(.CompactMode, .ForcedCompactMode) .ViewSwitch .ViewSwitchSeat_Scroll {
   justify-content: flex-end;
 }
 
-#SpicyLyricsPage.NowBarSide__Right:not(.CompactMode, .ForcedCompactMode) .ViewSwitch :is(.ViewSwitchSeat_Romanize, .ViewSwitchSeat_DJ) {
+#SpicyLyricsPage.NowBarSide__Right:not(.CompactMode, .ForcedCompactMode) .ViewSwitch :is(.ViewSwitchSeat_Romanize, .ViewSwitchSeat_Audio, .ViewSwitchSeat_DJ) {
   justify-content: flex-start;
 }
 
 #SpicyLyricsPage .ViewSwitch.HasScroll:not([data-view="queue"]) .ViewSwitchSeat_Scroll,
 #SpicyLyricsPage.Lyrics_RomanizationAvailable.SpicyRenderer .ViewSwitch .ViewSwitchSeat_Romanize,
+#SpicyLyricsPage .ViewSwitch.HasAudioSwitch .ViewSwitchSeat_Audio,
 #SpicyLyricsPage .ViewSwitch.HasDJ .ViewSwitchSeat_DJ {
   /* One button and the capsule's gap. */
   width: calc(var(--ViewSwitchSize) * 1.2);
@@ -1101,11 +1102,12 @@
   }
 }
 
-/* ── DJ ──
+/* ── DJ and the audio switch ──
    While Spotify's DJ plays, its "different picks" button takes the seat at the corner end
-   (DJButton.ts), drawn like the switch's other glyphs. It grows in with the seat and leaves
+   (DJButton.ts); while a song plays as its music video, a switch back to the audio takes the seat
+   beside it (AudioSwitch.ts). Both are drawn like the switch's other glyphs. It grows in with the seat and leaves
    faster, like the romanization toggle. */
-#SpicyLyricsPage .ContentBox > .ViewSwitch .ViewSwitchDJ {
+#SpicyLyricsPage .ContentBox > .ViewSwitch :is(.ViewSwitchDJ, .ViewSwitchAudio) {
   display: grid;
   place-items: center;
   flex: none;
@@ -1127,6 +1129,7 @@
     color 0.2s ease;
 }
 
+#SpicyLyricsPage .ContentBox > .ViewSwitch.HasAudioSwitch .ViewSwitchAudio,
 #SpicyLyricsPage .ContentBox > .ViewSwitch.HasDJ .ViewSwitchDJ {
   opacity: 1;
   scale: 1;
@@ -1138,20 +1141,21 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  #SpicyLyricsPage .ContentBox > .ViewSwitch.HasAudioSwitch .ViewSwitchAudio:hover,
   #SpicyLyricsPage .ContentBox > .ViewSwitch.HasDJ .ViewSwitchDJ:hover {
     background: rgba(255, 255, 255, 0.12);
     color: #fff;
   }
 }
 
-#SpicyLyricsPage .ContentBox > .ViewSwitch .ViewSwitchDJ:focus-visible {
+#SpicyLyricsPage .ContentBox > .ViewSwitch :is(.ViewSwitchDJ, .ViewSwitchAudio):focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
 
 /* Spotify's glyph is filled on a 16-unit grid; at this size it weighs as much as the
    stroked lyrics and queue glyphs. */
-#SpicyLyricsPage .ContentBox > .ViewSwitch .ViewSwitchDJ svg {
+#SpicyLyricsPage .ContentBox > .ViewSwitch :is(.ViewSwitchDJ, .ViewSwitchAudio) svg {
   width: 40%;
   height: 40%;
   fill: currentColor;
@@ -1159,7 +1163,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #SpicyLyricsPage .ContentBox > .ViewSwitch .ViewSwitchDJ {
+  #SpicyLyricsPage .ContentBox > .ViewSwitch :is(.ViewSwitchDJ, .ViewSwitchAudio) {
     transition: opacity 0.2s ease;
     scale: 1;
   }
