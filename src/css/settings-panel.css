@@ -1612,10 +1612,9 @@ sl-generic-modal.SpicyLyricsModal .sl-modal-overlay {
    other Spicy Lyrics modals keep the neutral plate.
 
    Two layers, because of the entry animation in default.css:
-     - ::before stays the glass. Its colour, blur and shadow already transition,
-       and opacity must stay off it or the blur stops sampling the page.
+     - ::before stays the glass, and fades as one piece.
      - ::after carries the ramp and the mark. Gradients and images can't
-       transition, but ::after has no backdrop-filter, so it can simply fade. */
+       transition, so it fades on its own, also while peeking. */
 sl-generic-modal.SpicyLyricsModal .sl-modal.slmodal-settingsPanel {
   --sl-sp-field: oklch(0.3 0.095 297);
   --sl-sp-field-deep: oklch(0.235 0.08 297);

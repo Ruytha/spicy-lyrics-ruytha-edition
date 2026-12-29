@@ -30,7 +30,16 @@
 }
 
 /* Settings and every other Spicy Lyrics window: the glass and its contents spring open. */
-sl-generic-modal.SpicyLyricsModal .sl-modal-overlay-animated .sl-modal::before,
+sl-generic-modal.SpicyLyricsModal .sl-modal-overlay-animated .sl-modal::before {
+  transition:
+    transform 0.42s var(--sl-spring),
+    opacity 0.22s cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 0.22s cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 0.22s cubic-bezier(0.23, 1, 0.32, 1),
+    -webkit-backdrop-filter 0.22s cubic-bezier(0.23, 1, 0.32, 1),
+    backdrop-filter 0.22s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 sl-generic-modal.SpicyLyricsModal .sl-modal-overlay-animated .sl-modal-container,
 sl-generic-modal.SpicyLyricsModal .sl-modal-overlay-animated .sl-modal-container-large {
   transition: transform 0.42s var(--sl-spring);

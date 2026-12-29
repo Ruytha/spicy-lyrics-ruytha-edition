@@ -49,6 +49,9 @@ after an update shows what's new.
 
 ### Fixed
 
+- **Settings no longer flashes an empty box.** Opening or closing Settings, and the other Spicy Lyrics
+  windows, could flash an empty dark box over the lyrics, most visibly with some Spicetify themes.
+  The whole window now fades in and out as one piece.
 - **Back to the current line, in the corner switch.** The arrow that takes you back to the line being
   sung used to float on its own beside the Lyrics / Queue switch. It now opens a seat in the switch,
   drawn like its other buttons. The NPV card, which has no switch, keeps the floating arrow.

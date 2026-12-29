@@ -113,16 +113,20 @@ class _HTMLGenericModal extends HTMLElement {
 		this._onClose = onClose;
 		// Reset tracked modalId since innerHTML below replaces the previous `.sl-modal` element.
 		this._currentModalId = null;
+		// The window's surface is `.sl-modal::before`. Some Spicetify themes paint these boxes
+		// too, and that plate doesn't fade: it flashes as an empty box on open and close.
+		// Inline !important outranks any theme rule.
+		const bare = "background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important;";
 		this.innerHTML = `
 <div class="sl-modal-overlay sl-modal-overlay-animated" style="z-index: 100;">
-	<div class="sl-modal" tabindex="-1" role="dialog" aria-label="${title}" aria-modal="true">
-		<div class="${isLarge ? "sl-modal-container-large" : "sl-modal-container"}">
+	<div class="sl-modal" style="${bare}" tabindex="-1" role="dialog" aria-label="${title}" aria-modal="true">
+		<div class="${isLarge ? "sl-modal-container-large" : "sl-modal-container"}" style="${bare}">
 			<div class="sl-modal-header">
 				<h1 class="sl-modal-title" as="h1">${title}</h1>
 				${closeBtn ? '<button aria-label="Close" class="sl-modal-close-btn"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button>' : ""}
 			</div>
-			<div class="sl-modal-main-section">
-				<main class="sl-modal-content"></main>
+			<div class="sl-modal-main-section" style="${bare}">
+				<main class="sl-modal-content" style="${bare}"></main>
 			</div>
 		</div>
 	</div>

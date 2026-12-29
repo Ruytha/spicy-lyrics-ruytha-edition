@@ -88,7 +88,8 @@ sl-generic-modal.SpicyLyricsModal .sl-modal-overlay.sl-modal-overlay-animated.Ac
   background-color: rgba(6, 10, 32, 0.52);
 }
 
-sl-generic-modal.SpicyLyricsModal .sl-modal-overlay-animated.Active .sl-modal::before {
+/* Not tied to .Active, so the plate keeps its look while the window fades out. */
+sl-generic-modal.SpicyLyricsModal .sl-modal-overlay.sl-modal-overlay-animated .sl-modal::before {
   background-color: rgba(5, 10, 34, 0.86);
   background-image: var(--ry-stars), var(--ry-stars-far), var(--ry-sky);
   background-size: var(--ry-stars-size), var(--ry-stars-far-size), var(--ry-sky-size);

@@ -1006,9 +1006,11 @@ sl-generic-modal.SpicyLyricsModal .sl-modal .sl-modal-container {
    (settings-panel transitions container `width`, ttml-profile overrides
    container `overflow`, etc.) cannot accidentally clobber the animation:
      - overlay         : `background-color` — overlay tint fades.
-     - .sl-modal::before : `backdrop-filter` / `background-color` /
-                           `box-shadow` — the glass material itself fades,
-                           and it has no opacity-animated ancestors.
+     - .sl-modal::before : `opacity` — the whole plate (colour, sky, blur,
+                           shadow) fades in step with the content. Its own
+                           opacity is safe: only an ancestor's would leave the
+                           blur with nothing to sample. Colour, blur and shadow
+                           transition too, for peeking (settings-panel.css).
      - .sl-modal-container > * : `opacity` on EVERY direct child — header,
                                  main-section, and any future structural
                                  child (footer, action bar, etc.) fade
@@ -1027,24 +1029,8 @@ sl-generic-modal.SpicyLyricsModal .sl-modal-overlay.sl-modal-overlay-animated.Ac
   background-color: rgba(0, 0, 0, 0.45);
 }
 
-sl-generic-modal.SpicyLyricsModal .sl-modal-overlay-animated .sl-modal::before {
-  transition:
-    background-color 0.22s cubic-bezier(0.23, 1, 0.32, 1),
-    box-shadow 0.22s cubic-bezier(0.23, 1, 0.32, 1),
-    -webkit-backdrop-filter 0.22s cubic-bezier(0.23, 1, 0.32, 1),
-    backdrop-filter 0.22s cubic-bezier(0.23, 1, 0.32, 1);
-}
-
 sl-generic-modal.SpicyLyricsModal .sl-modal-overlay-animated:not(.Active) .sl-modal::before {
-  background-color: rgba(22, 22, 22, 0);
-  -webkit-backdrop-filter: blur(0px) saturate(1);
-  backdrop-filter: blur(0px) saturate(1);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0),
-    inset 0 0 0 1px rgba(255, 255, 255, 0),
-    0 0 0 0 rgba(0, 0, 0, 0),
-    0 0 0 0 rgba(0, 0, 0, 0);
-  transform: scale(0.96);
+  opacity: 0;
 }
 
 sl-generic-modal.SpicyLyricsModal .sl-modal-overlay-animated .sl-modal-container > *,
@@ -1071,7 +1057,7 @@ sl-generic-modal.SpicyLyricsModal .sl-modal-overlay-animated:not(.Active) .sl-mo
 sl-generic-modal.SpicyLyricsModal .sl-modal-overlay-animated .sl-modal::before,
 sl-generic-modal.SpicyLyricsModal .sl-modal-overlay-animated .sl-modal-container,
 sl-generic-modal.SpicyLyricsModal .sl-modal-overlay-animated .sl-modal-container-large {
-  transition: transform 0.22s cubic-bezier(0.23, 1, 0.32, 1);
+  /* RuythaMotion.css sets the transitions. */
   will-change: transform;
   transform: scale(0.96);
 }
