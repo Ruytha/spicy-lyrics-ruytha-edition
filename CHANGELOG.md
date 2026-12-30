@@ -47,6 +47,12 @@ after an update shows what's new.
 - **Copy a lyric line.** Right-click a line and choose Copy line to put its text on the
   clipboard. Only the sung words are copied, not the romanization or translation under them.
 
+### Changed
+
+- **Lighter on your PC.** The moving background no longer redraws on every screen refresh: it runs at
+  up to 60 frames a second on the lyrics page, 30 in the Now Playing sidebar, and 15 while paused. A
+  paused Spotify uses far less of the graphics card. Song changes still fade at full speed.
+
 ### Fixed
 
 - **Settings no longer flashes an empty box.** Opening or closing Settings, and the other Spicy Lyrics

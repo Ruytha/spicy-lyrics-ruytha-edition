@@ -199,11 +199,47 @@ function setMotionTrack(uri: string, data: AudioAnalysisData | null) {
   motionTrack = { uri, model: data ? new TrackMotion(data) : null };
 }
 
+// Every frame a background draws makes Spotify composite the whole window again, blurred
+// glass included, so the slow blurred field is drawn less often than the lyrics move.
+const PLAYING_FRAME_MS = 1000 / 60;
+/** The sidebar's background is small, and on most pages the only thing moving. */
+const NPV_FRAME_MS = 1000 / 30;
+/** Paused, the field only drifts. */
+const PAUSED_FRAME_MS = 1000 / 15;
+/** How long a new cover's crossfade, or the ease in and out of a pause, gets every frame. */
+const FULL_RATE_MS = 2000;
+/** Vsync timestamps jitter a little; without slack a frame that is just due waits for the next. */
+const DUE_SLACK_MS = 1;
+
+const lastKawarpDraw = new WeakMap<Kawarp, { at: number; width: number; height: number }>();
+let fullRateUntil = 0;
+
+/** Draw every frame for a moment, while something visibly changes. */
+function drawAtFullRate() {
+  fullRateUntil = performance.now() + FULL_RATE_MS;
+}
+Global.Event.listen("playback:playpause", drawAtFullRate);
+
+function isDrawDue(kawarp: Kawarp, key: HTMLElement | string, timestamp: number): boolean {
+  if (timestamp < fullRateUntil) return true;
+  const last = lastKawarpDraw.get(kawarp);
+  if (!last) return true;
+  // Resizing a canvas clears it, so it can't wait for its turn.
+  const canvas = kawarpCanvases.get(kawarp);
+  if (canvas && (canvas.width !== last.width || canvas.height !== last.height)) return true;
+  const interval = !SpotifyPlayer.IsPlaying
+    ? PAUSED_FRAME_MS
+    : key === PAGE_BACKGROUND_KEY
+      ? PLAYING_FRAME_MS
+      : NPV_FRAME_MS;
+  return timestamp - last.at >= interval - DUE_SLACK_MS;
+}
+
 onAnimationFrame((timestamp) => {
   if (KawarpMap.size === 0) return;
   let rendering = false;
   KawarpMap.forEach((kawarp, key) => {
-    if (runningKawarps.has(kawarp) && !isSuspended(key)) rendering = true;
+    if (runningKawarps.has(kawarp) && !isSuspended(key) && isDrawDue(kawarp, key, timestamp)) rendering = true;
   });
   if (!rendering) return;
 
@@ -224,7 +260,9 @@ onAnimationFrame((timestamp) => {
   }
 
   KawarpMap.forEach((kawarp, key) => {
-    if (!runningKawarps.has(kawarp) || isSuspended(key)) return;
+    if (!runningKawarps.has(kawarp) || isSuspended(key) || !isDrawDue(kawarp, key, timestamp)) return;
+    const canvas = kawarpCanvases.get(kawarp);
+    lastKawarpDraw.set(kawarp, { at: timestamp, width: canvas?.width ?? 0, height: canvas?.height ?? 0 });
     // A no-op unless the pass count changes (the page moving into or out of the popup).
     kawarp.blurPasses = blurPassesFor(kawarp, key, reactive);
     if (!reactive) {
@@ -498,6 +536,8 @@ async function loadKawarpSource(kawarp: Kawarp, source: KawarpSource): Promise<v
   } else {
     await kawarp.loadImage(source.value);
   }
+  // The new cover crossfades in from here.
+  drawAtFullRate();
 }
 
 /** How long the full-size cover gets before a small preview is shown instead. */
